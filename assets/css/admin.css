@@ -1,0 +1,1462 @@
+/* MegaMenu Forge — builder UI */
+
+.mmf-wrap { max-width: none; }
+
+.mmf-app__bar {
+	position: sticky;
+	top: 32px;
+	z-index: 30;
+	display: flex;
+	align-items: flex-end;
+	gap: 16px;
+	padding: 16px;
+	margin: 0 0 16px -20px;
+	background: #fff;
+	border-bottom: 1px solid #e0e0e0;
+}
+
+.mmf-app__bar .components-base-control { margin-bottom: 0; min-width: 220px; }
+
+@media (max-width: 1400px) {
+	.mmf-app__grid { grid-template-columns: 1fr 1fr; }
+	.mmf-app__settings { grid-column: 1 / -1; }
+}
+
+@media (max-width: 900px) {
+	.mmf-app__grid { grid-template-columns: 1fr; }
+	.mmf-app__settings { grid-column: auto; }
+}
+
+/* Each column is its own stacking context, so a popover inside one can never
+   be painted underneath a neighbour. */
+
+/* Device switcher + token fields */
+
+/* ==========================================================================
+   Content picker — one field, click to open, search inside
+   ========================================================================== */
+
+/* Title/URL overrides sit next to a reset that restores inheritance */
+
+/* Auto vs manual panel mode */
+
+/* Icon picker */
+
+/* Live preview */
+
+.mmf-preview__note {
+	display: block;
+	margin-top: 2px;
+	font-size: 11px;
+	color: #646970;
+	font-weight: 400;
+}
+
+/* The frame is rendered at true device width and scaled down to fit, rather
+   than squeezed. Squeezing would change what the media queries and vh units
+   resolve to, which is exactly what the preview is supposed to show. */
+
+.mmf-preview__stage {
+	padding: 20px;
+	background: repeating-conic-gradient(#f6f7f7 0% 25%, #fff 0% 50%) 50% / 16px 16px;
+	overflow: hidden;
+}
+
+.mmf-preview__crop {
+	overflow: hidden;
+	border-radius: 4px;
+	box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+	background: #fff;
+	transition: height 180ms ease;
+}
+
+.mmf-preview__scaler {
+	transform-origin: top left;
+	overflow: hidden;
+	/* No width transition: the frame must land on the device width
+	   immediately, or the media queries inside it resolve against a
+	   half-animated viewport. */
+	transition: transform 180ms ease;
+	background: #fff;
+}
+
+.mmf-preview__scaler {
+	position: relative;
+}
+
+/* Two frames stacked: the one behind is loading the next version, the one in
+   front is what you see. Both stay painted — a hidden frame is throttled by the
+   browser, and the menu inside it could not measure itself — the front one
+   simply covers the other. */
+.mmf-preview__frame {
+	display: block;
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 1;
+	border: 0;
+	background: #fff;
+	pointer-events: none;
+}
+
+.mmf-preview__frame.is-front {
+	z-index: 2;
+	pointer-events: auto;
+}
+
+.mmf-shortcode {
+	margin-right: auto;
+	padding: 6px 10px;
+	background: #f0f0f1;
+	border-radius: 4px;
+	font-size: 12px;
+}
+
+.mmf-app__grid {
+	display: grid;
+	grid-template-columns: minmax(280px, 1fr) minmax(340px, 1.2fr) minmax(280px, 1fr);
+	gap: 16px;
+}
+
+@media (max-width: 1400px) {
+	.mmf-app__grid { grid-template-columns: 1fr 1fr; }
+	.mmf-app__settings { grid-column: 1 / -1; }
+}
+
+@media (max-width: 900px) {
+	.mmf-app__grid { grid-template-columns: 1fr; }
+	.mmf-app__settings { grid-column: auto; }
+}
+
+.mmf-app__tree,
+.mmf-app__editor,
+.mmf-app__settings,
+.mmf-app__preview {
+	position: relative;
+	min-width: 0;
+	background: #fff;
+	border: 1px solid #e0e0e0;
+	border-radius: 8px;
+	padding: 16px;
+}
+
+/* Each column is its own stacking context, so a popover inside one can never
+   be painted underneath a neighbour. */
+.mmf-app__editor,
+.mmf-app__settings {
+	max-height: calc(100vh - 160px);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.mmf-app__grid {
+	align-items: stretch;
+}
+
+.mmf-app__preview { margin-top: 16px; }
+
+.mmf-tree { margin: 0 0 12px; padding: 0; list-style: none; }
+
+.mmf-tree__row {
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 8px;
+	margin-bottom: 4px;
+	background: #f6f7f7;
+	border: 1px solid #dcdcde;
+	border-radius: 6px;
+	cursor: grab;
+	overflow: hidden;
+}
+
+.mmf-tree__row.is-selected {
+	border-color: #3858e9;
+	box-shadow: 0 0 0 1px #3858e9;
+}
+
+.mmf-tree__handle { opacity: .4; letter-spacing: -2px; }
+
+.mmf-tree__label {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	background: none;
+	border: 0;
+	padding: 0;
+	text-align: left;
+	cursor: pointer;
+	font-weight: 500;
+	overflow: hidden;
+}
+
+/* The name shrinks and truncates; the tags and buttons keep their size. */
+.mmf-tree__label > :first-child {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mmf-tree__actions {
+	display: flex;
+	flex: none;
+	gap: 0;
+	margin-left: auto;
+}
+
+
+.mmf-tag {
+	flex: none;
+	white-space: nowrap;
+	font-size: 10px;
+	padding: 2px 6px;
+	border-radius: 999px;
+	background: #3858e9;
+	color: #fff;
+	letter-spacing: .5px;
+}
+
+.mmf-tag--src { background: #7c3aed; }
+
+.mmf-hint { color: #646970; font-size: 12px; margin: 8px 0; }
+
+.mmf-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.mmf-col { padding: 12px; background: #f6f7f7; border-radius: 6px; }
+.mmf-block, .mmf-subcard { margin-bottom: 10px; }
+.mmf-row-card { margin: 12px 0; }
+.mmf-image-picker { display: flex; gap: 8px; align-items: center; }
+
+.mmf-image-picker__thumb {
+	flex: none;
+	width: 44px;
+	height: 44px;
+	object-fit: cover;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	background: #f6f7f7;
+}
+
+/* Device switcher + token fields */
+
+.mmf-devices {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	padding: 8px;
+	margin-bottom: 12px;
+	background: #f6f7f7;
+	border-radius: 8px;
+}
+
+.mmf-devices__btn {
+	position: relative;
+	padding: 6px 10px;
+	font-size: 12px;
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	cursor: pointer;
+}
+
+.mmf-devices__btn.is-active {
+	background: #fff;
+	border-color: #3858e9;
+	font-weight: 600;
+}
+
+.mmf-devices__count {
+	display: inline-block;
+	margin-left: 6px;
+	padding: 0 5px;
+	font-size: 10px;
+	line-height: 16px;
+	border-radius: 999px;
+	background: #3858e9;
+	color: #fff;
+}
+
+.mmf-field {
+	padding: 10px 0;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.mmf-field__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 6px;
+}
+
+.mmf-field__label {
+	font-size: 12px;
+	font-weight: 500;
+}
+
+.mmf-field.is-set .mmf-field__label {
+	color: #3858e9;
+}
+
+.mmf-field__reset {
+	background: none;
+	border: 0;
+	cursor: pointer;
+	opacity: 0.6;
+	font-size: 14px;
+	line-height: 1;
+}
+
+.mmf-field__reset:hover {
+	opacity: 1;
+}
+
+.mmf-field__help {
+	margin: 6px 0 0;
+	font-size: 11px;
+	color: #646970;
+}
+
+.mmf-size,
+.mmf-border {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+}
+
+.mmf-size input,
+.mmf-border input {
+	flex: 1;
+	min-width: 0;
+}
+
+.mmf-size__unit,
+.mmf-select,
+.mmf-border select {
+	padding: 4px 6px;
+	border: 1px solid #949494;
+	border-radius: 4px;
+	background: #fff;
+}
+
+.mmf-select {
+	width: 100%;
+}
+
+.mmf-shadow {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 6px;
+}
+
+.mmf-shadow__field {
+	display: flex;
+	flex-direction: column;
+	font-size: 10px;
+	text-transform: uppercase;
+	color: #646970;
+}
+
+.mmf-shadow .components-circular-option-picker {
+	grid-column: 1 / -1;
+}
+
+.mmf-visibility {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.mmf-visibility__btn {
+	padding: 5px 9px;
+	font-size: 11px;
+	background: #e6f0ff;
+	border: 1px solid #3858e9;
+	border-radius: 999px;
+	color: #1e3a8a;
+	cursor: pointer;
+}
+
+.mmf-visibility__btn.is-off {
+	background: #f0f0f1;
+	border-color: #dcdcde;
+	color: #a7aaad;
+	text-decoration: line-through;
+}
+
+.mmf-hint--warn {
+	padding: 8px 10px;
+	background: #fcf9e8;
+	border-left: 3px solid #dba617;
+	border-radius: 4px;
+	color: #4a3c0a;
+}
+
+.mmf-hint--device {
+	padding: 8px 10px;
+	background: #f0f6fc;
+	border-left: 3px solid #3858e9;
+	border-radius: 4px;
+}
+
+/* ==========================================================================
+   Content picker — one field, click to open, search inside
+   ========================================================================== */
+
+.mmf-picker-field {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	padding: 9px 12px;
+	background: #fff;
+	border: 1px solid #949494;
+	border-radius: 6px;
+	cursor: pointer;
+	text-align: left;
+	transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.mmf-picker-field:hover {
+	border-color: #3858e9;
+}
+
+.mmf-picker-field[aria-expanded="true"] {
+	border-color: #3858e9;
+	box-shadow: 0 0 0 1px #3858e9;
+}
+
+.mmf-picker-field__text {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.mmf-picker-field__label {
+	font-weight: 500;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.mmf-picker-field__context {
+	font-size: 11px;
+	color: #646970;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.mmf-picker-field__kind {
+	flex: none;
+	padding: 2px 7px;
+	font-size: 10px;
+	letter-spacing: 0.03em;
+	background: #ede9fe;
+	color: #6d28d9;
+	border-radius: 999px;
+}
+
+.mmf-picker-field__caret {
+	flex: none;
+	opacity: 0.5;
+}
+
+.mmf-picker-popover {
+	width: 380px;
+	max-width: 90vw;
+	padding: 0;
+}
+
+.mmf-picker {
+	display: flex;
+	flex-direction: column;
+}
+
+.mmf-picker__search {
+	position: relative;
+	display: flex;
+	align-items: center;
+	padding: 10px;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.mmf-picker__input {
+	width: 100%;
+	padding: 8px 12px;
+	border: 1px solid #dcdcde;
+	border-radius: 6px;
+	font-size: 13px;
+}
+
+.mmf-picker__input:focus {
+	border-color: #3858e9;
+	box-shadow: 0 0 0 1px #3858e9;
+	outline: none;
+}
+
+.mmf-picker__search .components-spinner {
+	position: absolute;
+	right: 20px;
+	margin: 0;
+}
+
+.mmf-picker__scopes {
+	display: flex;
+	gap: 4px;
+	padding: 8px 10px;
+	overflow-x: auto;
+	border-bottom: 1px solid #f0f0f1;
+	scrollbar-width: thin;
+}
+
+.mmf-picker__scope {
+	flex: none;
+	padding: 4px 9px;
+	font-size: 11px;
+	white-space: nowrap;
+	background: #f0f0f1;
+	border: 0;
+	border-radius: 999px;
+	cursor: pointer;
+	color: #50575e;
+}
+
+.mmf-picker__scope.is-active {
+	background: #3858e9;
+	color: #fff;
+}
+
+.mmf-picker__results {
+	max-height: 320px;
+	overflow-y: auto;
+	margin: 0;
+	padding: 4px;
+	list-style: none;
+}
+
+.mmf-picker__group {
+	padding: 10px 10px 4px;
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: #949494;
+}
+
+.mmf-picker__result {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	padding: 8px 10px;
+	background: none;
+	border: 0;
+	border-radius: 6px;
+	text-align: left;
+	cursor: pointer;
+}
+
+.mmf-picker__result.is-active {
+	background: #f0f6fc;
+}
+
+.mmf-picker__result.is-custom {
+	border-top: 1px solid #f0f0f1;
+	border-radius: 0 0 6px 6px;
+	margin-top: 4px;
+}
+
+.mmf-picker__thumb {
+	flex: none;
+	width: 32px;
+	height: 32px;
+	object-fit: cover;
+	border-radius: 5px;
+	background: #f0f0f1;
+}
+
+.mmf-picker__icon {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 5px;
+	background: #f0f0f1;
+	font-size: 13px;
+	color: #949494;
+}
+
+.mmf-picker__text {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.mmf-picker__label {
+	font-size: 13px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.mmf-picker__context {
+	font-size: 11px;
+	color: #646970;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.mmf-picker__count {
+	flex: none;
+	padding: 1px 7px;
+	font-size: 11px;
+	background: #f0f0f1;
+	border-radius: 999px;
+	color: #646970;
+}
+
+.mmf-picker__empty {
+	padding: 20px 12px;
+	text-align: center;
+	font-size: 12px;
+	color: #646970;
+}
+
+.mmf-picker__hint {
+	margin: 0;
+	padding: 8px 12px;
+	font-size: 11px;
+	color: #949494;
+	border-top: 1px solid #f0f0f1;
+	background: #fafafa;
+}
+
+/* Title/URL overrides sit next to a reset that restores inheritance */
+
+.mmf-override {
+	position: relative;
+}
+
+.mmf-override__reset {
+	position: absolute;
+	right: 0;
+	top: 0;
+	background: none;
+	border: 0;
+	cursor: pointer;
+	font-size: 13px;
+	opacity: 0.6;
+	padding: 0 4px;
+}
+
+.mmf-override__reset:hover {
+	opacity: 1;
+}
+
+.mmf-override input::placeholder {
+	color: #a7aaad;
+	font-style: italic;
+}
+
+/* Auto vs manual panel mode */
+
+.mmf-modes {
+	display: flex;
+	gap: 4px;
+	padding: 4px;
+	margin-bottom: 12px;
+	background: #f0f0f1;
+	border-radius: 8px;
+}
+
+.mmf-modes__btn {
+	flex: 1;
+	padding: 7px 12px;
+	font-size: 12px;
+	font-weight: 500;
+	background: transparent;
+	border: 0;
+	border-radius: 6px;
+	cursor: pointer;
+	color: #50575e;
+}
+
+.mmf-modes__btn.is-active {
+	background: #fff;
+	color: #1d2327;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.mmf-hint--auto {
+	padding: 10px 12px;
+	background: #edfaef;
+	border-left: 3px solid #00a32a;
+	border-radius: 4px;
+	color: #14401d;
+}
+
+.mmf-override-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 6px;
+}
+
+.mmf-override-row.is-hidden input {
+	opacity: 0.45;
+	text-decoration: line-through;
+}
+
+.mmf-override-row input {
+	flex: 1;
+}
+
+.mmf-override-row__btn {
+	flex: none;
+	background: none;
+	border: 0;
+	cursor: pointer;
+	font-size: 14px;
+	padding: 4px;
+}
+
+.mmf-build-btn {
+	width: 100%;
+	justify-content: center;
+	margin-top: 8px;
+}
+
+.mmf-build-modal {
+	max-width: 520px;
+}
+
+.mmf-build-actions {
+	margin-top: 16px;
+}
+
+.mmf-devices--compact {
+	padding: 5px;
+	margin-bottom: 8px;
+}
+
+.mmf-devices--compact .mmf-devices__btn {
+	padding: 4px 8px;
+	font-size: 11px;
+}
+
+/* Icon picker */
+
+.mmf-icons-popover {
+	width: 340px;
+}
+
+.mmf-icon-field__preview {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 6px;
+	background: #f0f0f1;
+	color: #1d2327;
+}
+
+.mmf-icon-field__preview svg {
+	width: 18px;
+	height: 18px;
+}
+
+.mmf-icon-field__preview.is-empty {
+	color: #949494;
+	font-size: 15px;
+}
+
+.mmf-icons {
+	padding: 10px;
+}
+
+.mmf-icons__scroll {
+	max-height: 300px;
+	overflow-y: auto;
+	margin-top: 10px;
+}
+
+.mmf-icons__none {
+	width: 100%;
+	padding: 7px;
+	margin-bottom: 10px;
+	font-size: 12px;
+	background: #f0f0f1;
+	border: 0;
+	border-radius: 6px;
+	cursor: pointer;
+	color: #50575e;
+}
+
+.mmf-icons__group-label {
+	display: block;
+	padding: 6px 2px 4px;
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: #949494;
+}
+
+.mmf-icons__grid {
+	display: grid;
+	grid-template-columns: repeat(6, 1fr);
+	gap: 4px;
+	margin-bottom: 10px;
+}
+
+.mmf-icons__btn {
+	display: grid;
+	place-items: center;
+	aspect-ratio: 1;
+	background: #fff;
+	border: 1px solid #f0f0f1;
+	border-radius: 6px;
+	cursor: pointer;
+	color: #1d2327;
+}
+
+.mmf-icons__btn:hover {
+	background: #f0f6fc;
+	border-color: #3858e9;
+}
+
+.mmf-icons__btn.is-selected {
+	background: #e0e7ff;
+	border-color: #3858e9;
+}
+
+.mmf-icons__btn svg {
+	width: 19px;
+	height: 19px;
+}
+
+.mmf-icons__custom {
+	padding: 12px;
+}
+
+/* Live preview */
+
+.mmf-app__preview {
+	padding: 0;
+	overflow: hidden;
+}
+
+.mmf-preview__bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 10px;
+	padding: 12px 16px;
+	border-bottom: 1px solid #e0e0e0;
+	background: #fafafa;
+}
+
+.mmf-preview__sizes {
+	display: flex;
+	gap: 4px;
+	flex-wrap: wrap;
+}
+
+.mmf-preview__size {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 5px 10px;
+	font-size: 11px;
+	line-height: 1.2;
+	background: #f0f0f1;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	cursor: pointer;
+	color: #50575e;
+}
+
+.mmf-preview__size em {
+	font-style: normal;
+	font-size: 9px;
+	opacity: 0.6;
+}
+
+.mmf-preview__size.is-active {
+	background: #fff;
+	border-color: #3858e9;
+	color: #1d2327;
+	font-weight: 600;
+}
+
+.mmf-preview__stage {
+	display: flex;
+	justify-content: center;
+	padding: 20px;
+	background: repeating-conic-gradient(#f6f7f7 0% 25%, #fff 0% 50%) 50% / 16px 16px;
+	overflow-x: auto;
+}
+
+
+
+.mmf-shortcode {
+	margin-right: auto;
+	padding: 6px 10px;
+	background: #f0f0f1;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	font-family: Menlo, Consolas, monospace;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.mmf-shortcode.is-copied {
+	background: #edfaef;
+	border-color: #00a32a;
+}
+
+.mmf-drawer-blocks {
+	margin-bottom: 16px;
+}
+
+.mmf-title {
+	margin-bottom: 12px;
+}
+
+.mmf-boot {
+	padding: 40px 24px;
+	text-align: center;
+	color: #646970;
+	background: #fff;
+	border: 1px solid #e0e0e0;
+	border-radius: 8px;
+}
+
+.mmf-boot__slow {
+	font-size: 12px;
+	opacity: 0;
+	animation: mmf-boot-hint 0s linear 4s forwards;
+}
+
+@keyframes mmf-boot-hint {
+	to {
+		opacity: 1;
+	}
+}
+
+.mmf-badge-preview {
+	margin-top: 10px;
+	padding: 10px;
+	background: #f6f7f7;
+	border-radius: 6px;
+	text-align: center;
+}
+
+.mmf-badge-preview span {
+	display: inline-block;
+	padding: 3px 8px;
+	border-radius: 999px;
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+.mmf-override-row__btn.is-on {
+	background: #e0e7ff;
+	border-radius: 4px;
+}
+
+/* Tree header: actions on top, and the list scrolls on its own so a shop with
+   200+ categories doesn't push everything else off the screen. */
+
+.mmf-tree__actions-top {
+	flex: none;
+	z-index: 5;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding-bottom: 12px;
+	margin-bottom: 8px;
+	background: #fff;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.mmf-tree__actions-top h2 {
+	margin: 0 0 4px;
+	font-size: 14px;
+}
+
+.mmf-tree__actions-top .mmf-build-btn {
+	margin-top: 0;
+}
+
+.mmf-tree__bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 4px 2px 8px;
+	font-size: 11px;
+	color: #646970;
+}
+
+.mmf-tree__expand {
+	background: none;
+	border: 0;
+	color: #3858e9;
+	cursor: pointer;
+	font-size: 11px;
+	padding: 2px 4px;
+}
+
+.mmf-tree {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding-right: 4px;
+}
+
+.mmf-tree__fold {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	width: 30px;
+	background: none;
+	border: 0;
+	cursor: pointer;
+	font-size: 10px;
+	color: #646970;
+	padding: 0;
+}
+
+.mmf-tree__fold em {
+	font-style: normal;
+	font-size: 9px;
+	opacity: 0.55;
+}
+
+.mmf-tree__fold--empty {
+	cursor: default;
+}
+
+/* The column scrolls inside itself instead of floating in the page. A sticky
+   element that also scrolls will escape its grid cell as soon as the layout
+   reflows, which is what put the tree on top of the settings panel. */
+.mmf-app__tree {
+	display: flex;
+	flex-direction: column;
+	max-height: calc(100vh - 160px);
+	min-height: 320px;
+	overflow: hidden;
+}
+
+.mmf-dirty {
+	padding: 4px 10px;
+	font-size: 11px;
+	font-weight: 600;
+	color: #8a6100;
+	background: #fcf9e8;
+	border: 1px solid #f0e0a0;
+	border-radius: 999px;
+}
+
+.mmf-undo {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	position: fixed;
+	left: 50%;
+	bottom: 24px;
+	transform: translateX(-50%);
+	z-index: 100000;
+	padding: 10px 12px 10px 18px;
+	background: #1d2327;
+	color: #fff;
+	border-radius: 8px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+	font-size: 13px;
+}
+
+.mmf-undo .components-button.is-link {
+	color: #8fb2ff;
+	text-decoration: underline;
+}
+
+.mmf-undo__dismiss {
+	background: none;
+	border: 0;
+	color: #a7aaad;
+	cursor: pointer;
+	font-size: 13px;
+	padding: 2px 4px;
+}
+
+.mmf-undo__dismiss:hover {
+	color: #fff;
+}
+
+.mmf-tree__search {
+	width: 100%;
+	padding: 7px 10px;
+	margin-bottom: 6px;
+	border: 1px solid #dcdcde;
+	border-radius: 6px;
+	font-size: 12px;
+}
+
+.mmf-tree__search:focus {
+	border-color: #3858e9;
+	box-shadow: 0 0 0 1px #3858e9;
+	outline: none;
+}
+
+.mmf-portability {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 14px;
+	width: 300px;
+}
+
+.mmf-loc {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	font-size: 12px;
+	font-weight: 500;
+}
+
+.mmf-loc select {
+	padding: 5px 8px;
+	border: 1px solid #949494;
+	border-radius: 4px;
+}
+
+/* The design tab holds most of the plugin's controls, so its tabs need to read
+   as the primary navigation of this column, not as an afterthought. */
+
+.mmf-tabs .components-tab-panel__tabs {
+	display: flex;
+	gap: 4px;
+	padding: 4px;
+	margin-bottom: 12px;
+	background: #f0f0f1;
+	border-radius: 8px;
+}
+
+.mmf-tabs .components-tab-panel__tabs-item {
+	flex: 1;
+	justify-content: center;
+	height: 34px;
+	border-radius: 6px;
+	font-size: 13px;
+	font-weight: 500;
+	box-shadow: none;
+}
+
+.mmf-tabs .components-tab-panel__tabs-item.is-active {
+	background: #fff;
+	color: #1d2327;
+	font-weight: 600;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.mmf-tabs .components-tab-panel__tabs-item::after {
+	display: none;
+}
+
+.mmf-tree__name {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* A toggle's label wrapped onto the line of the control below it, so the two
+   read as one overlapping run of text. */
+
+.mmf-app__settings .components-toggle-control,
+.mmf-app__settings .components-base-control {
+	margin-bottom: 16px;
+}
+
+.mmf-app__settings .components-toggle-control .components-base-control__field {
+	align-items: flex-start;
+	margin-bottom: 0;
+}
+
+.mmf-app__settings .components-toggle-control__label {
+	line-height: 1.4;
+	padding-top: 1px;
+}
+
+.mmf-app__settings .components-base-control__help {
+	margin-top: 4px;
+	margin-bottom: 0;
+	line-height: 1.4;
+}
+
+/* The three row actions are one control group, so they must look like one.
+   WordPress gives destructive buttons a red tint and a different hover box,
+   which made the delete cross sit in a pink rectangle beside two blue-grey
+   ones of another size. */
+
+.mmf-tree__actions .components-button {
+	width: 28px;
+	height: 28px;
+	min-width: 28px;
+	padding: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 6px;
+	color: #50575e;
+	transition: background-color 120ms ease, color 120ms ease;
+}
+
+.mmf-tree__actions .components-button:hover,
+.mmf-tree__actions .components-button:focus {
+	background: rgba(30, 40, 50, 0.07);
+	color: #1d2327;
+	box-shadow: none;
+}
+
+/* Delete keeps its meaning through colour on hover, not through a differently
+   shaped box at rest. */
+.mmf-tree__actions .components-button.is-destructive {
+	color: #9a3412;
+}
+
+.mmf-tree__actions .components-button.is-destructive:hover,
+.mmf-tree__actions .components-button.is-destructive:focus {
+	background: rgba(154, 52, 18, 0.10);
+	color: #7a2a0e;
+}
+
+.mmf-tree__actions .components-button svg,
+.mmf-tree__actions .components-button .dashicon {
+	width: 16px;
+	height: 16px;
+}
+
+/* Shown where a column's width is not the person's to set: the layout works
+   it out. A sentence saying so beats a slider that moves and changes
+   nothing. */
+.mmf-col__note {
+	margin: 0 0 12px;
+	padding: 8px 10px;
+	font-size: 12px;
+	line-height: 1.45;
+	color: #50575e;
+	background: #f6f7f7;
+	border-left: 3px solid #c3c4c7;
+	border-radius: 2px;
+}
+
+/* A field that is quietly taking precedence over a global choice. Marked
+   rather than hidden: the value is legitimate, but a shop that sets a colour
+   globally and sees nothing change deserves to be told where it went. */
+.mmf-field.is-overriding .mmf-field__label::after {
+	content: "";
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	margin-left: 6px;
+	vertical-align: 1px;
+	border-radius: 50%;
+	background: #b26200;
+}
+
+.mmf-field__override {
+	margin: 6px 0 0;
+	font-size: 11px;
+	line-height: 1.45;
+	color: #8a5700;
+}
+
+/* The picker's wrapper.
+   
+   WordPress renders its Dropdown inside a div that is inline-block, so it
+   sizes to its content rather than to the field it sits in. A category with a
+   long name and a long path made that content wider than the panel, and the
+   control hung 200-odd pixels out over everything to its right. The button
+   inside is width:100%, which only ever meant "100% of whatever this wrapper
+   grew to".
+   
+   Nothing here changes the control; it just has to obey its column. */
+.mmf-picker-dropdown {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+}
+
+/* And the text inside must be allowed to shorten rather than push. */
+.mmf-picker-field__context,
+.mmf-picker-field__label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mmf-picker-field__kind {
+	flex: none;
+}
+
+/* Where a group sits. Two selects side by side, because column and position
+   are one decision made in two halves. */
+.mmf-place {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px 12px;
+	margin: 10px 0 12px;
+	padding: 10px;
+	background: #f6f7f7;
+	border-radius: 4px;
+}
+
+.mmf-place__note {
+	grid-column: 1 / -1;
+	margin: 0;
+	font-size: 11px;
+	line-height: 1.45;
+	color: #50575e;
+}
+
+/* A collapsed link reads as one line, not as a card with a lid. The card
+   already draws the frame, so the panel inside it drops its own. */
+.mmf-subcard .components-panel__body {
+	border: 0;
+}
+
+.mmf-subcard .components-panel__body-title {
+	font-size: 13px;
+}
+
+.mmf-subcard .components-panel__body-toggle {
+	padding: 10px 12px;
+}
+
+/* The badge name after the link name, so a marked link can be spotted without
+   opening anything. */
+.mmf-subcard .components-panel__body-title button {
+	font-weight: 400;
+}
+
+/* The badges a shop reuses, shown in their own colours so the choice is the
+   thing you see rather than a hex code you have to picture. */
+.mmf-badge-presets {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 0 0 12px;
+}
+
+.mmf-badge-presets__label {
+	font-size: 11px;
+	color: #50575e;
+	margin-right: 2px;
+}
+
+.mmf-badge-presets__chip {
+	border: 0;
+	border-radius: 999px;
+	padding: 3px 10px;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: .02em;
+	cursor: pointer;
+}
+
+.mmf-badge-presets__chip:hover {
+	filter: brightness(1.12);
+}
+
+/* The short list in front of the long one. Marked out so it reads as a
+   starting point rather than as the twenty-first section. */
+.mmf-essentials {
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	margin-bottom: 16px;
+	background: #fff;
+}
+
+.mmf-essentials > .components-panel__body-title {
+	font-weight: 600;
+}
+
+/* The mark on an item that carries its own design. Small, in the item's own
+   colours, and before the name so the eye catches it while scanning. */
+.mmf-tree__swatch {
+	flex: 0 0 auto;
+	width: 14px;
+	height: 14px;
+	margin-right: 8px;
+	border-radius: 4px;
+	border: 1px solid transparent;
+	font-size: 9px;
+	font-weight: 700;
+	line-height: 12px;
+	text-align: center;
+}
+
+/* A group being dragged onto another. The line shows where it will land. */
+.mmf-col--drop {
+	box-shadow: inset 3px 0 0 0 #2271b1;
+	background: #f0f6fc;
+}
+
+.mmf-col .components-panel__body-toggle {
+	cursor: grab;
+}
+
+.mmf-col .components-panel__body-toggle:active {
+	cursor: grabbing;
+}
+
+/* One group's place in the drawer's own order. */
+.mmf-order-row {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 4px 0;
+	border-bottom: 1px solid #f0f0f1;
+}
+
+.mmf-order-row__name {
+	flex: 1;
+	min-width: 0;
+	font-size: 13px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* A link being dragged onto another in the same group. */
+.mmf-link--drop > .mmf-subcard {
+	box-shadow: inset 0 3px 0 0 #2271b1;
+}
+
+.mmf-link-wrap .components-panel__body-toggle {
+	cursor: grab;
+}
+
+.mmf-link-move {
+	display: flex;
+	gap: 4px;
+	margin-top: 8px;
+}

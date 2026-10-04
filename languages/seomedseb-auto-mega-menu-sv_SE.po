@@ -1,0 +1,33 @@
+#
+msgid ""
+msgstr ""
+"Language: sv_SE\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Back"
+msgstr "Tillbaka"
+
+msgid "Close menu"
+msgstr "Stäng menyn"
+
+msgid "Main menu"
+msgstr "Huvudmeny"
+
+msgid "Open menu"
+msgstr "Öppna menyn"
+
+msgid "Search"
+msgstr "Sök"
+
+msgid "Search…"
+msgstr "Sök…"
+
+msgid "See all %d"
+msgstr "Visa alla %d"
+
+msgid "Show submenu for %s"
+msgstr "Visa undermeny för %s"
+
+msgid "Menu"
+msgstr "Meny"

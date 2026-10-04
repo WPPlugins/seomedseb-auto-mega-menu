@@ -1,0 +1,33 @@
+#
+msgid ""
+msgstr ""
+"Language: de_DE\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "Close menu"
+msgstr "Menü schließen"
+
+msgid "Main menu"
+msgstr "Hauptmenü"
+
+msgid "Open menu"
+msgstr "Menü öffnen"
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Search…"
+msgstr "Suchen…"
+
+msgid "See all %d"
+msgstr "Alle %d anzeigen"
+
+msgid "Show submenu for %s"
+msgstr "Untermenü für %s anzeigen"
+
+msgid "Menu"
+msgstr "Menü"

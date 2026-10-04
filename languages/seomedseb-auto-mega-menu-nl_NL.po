@@ -1,0 +1,33 @@
+#
+msgid ""
+msgstr ""
+"Language: nl_NL\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Back"
+msgstr "Terug"
+
+msgid "Close menu"
+msgstr "Menu sluiten"
+
+msgid "Main menu"
+msgstr "Hoofdmenu"
+
+msgid "Open menu"
+msgstr "Menu openen"
+
+msgid "Search"
+msgstr "Zoeken"
+
+msgid "Search…"
+msgstr "Zoeken…"
+
+msgid "See all %d"
+msgstr "Bekijk alle %d"
+
+msgid "Show submenu for %s"
+msgstr "Submenu tonen voor %s"
+
+msgid "Menu"
+msgstr "Menu"

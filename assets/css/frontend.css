@@ -1,0 +1,3889 @@
+/**
+ * MegaMenu Forge — frontend
+ *
+ * Every value is read as var(--token, fallback). When a token is not set the
+ * fallback applies, and where the fallback is `inherit` the active theme's own
+ * styling comes through untouched. That is what makes "arv fra temaet" the
+ * default rather than an option.
+ */
+
+.mmf {
+	position: relative;
+
+	/* Full-bleed background without breaking the container: the bleed token is
+	   0 or 1, so the calc collapses to "no change" or "stretch to the viewport". */
+	width: calc(100% + var(--mmf-bar-bleed, 0) * (100vw - 100%));
+	margin-left: calc(var(--mmf-bar-bleed, 0) * (50% - 50vw));
+
+	background: var(--mmf-bar-bg, transparent);
+	color: var(--mmf-bar-c, var(--mmf-color, inherit));
+	border: var(--mmf-bar-border, 0 solid transparent);
+	border-radius: var(--mmf-bar-radius, 0);
+	box-shadow: var(--mmf-bar-shadow, none);
+	font-family: var(--mmf-top-ff, var(--mmf-font, inherit));
+	transition: background-color var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+/* The blur lives on a backing layer instead of the bar itself, so the bar
+   never becomes the containing block for the fixed-position drawer. */
+.mmf::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	backdrop-filter: blur(var(--mmf-bar-blur, 0px));
+	border-radius: inherit;
+}
+
+.mmf:hover {
+	background: var(--mmf-bar-bg-hover, var(--mmf-bar-bg, transparent));
+}
+
+.mmf--sticky {
+	position: sticky;
+	top: 0;
+	z-index: var(--mmf-z-bar, 999);
+}
+
+.mmf *,
+.mmf *::before,
+.mmf *::after {
+	box-sizing: border-box;
+}
+
+.mmf__viewport {
+	max-width: var(--mmf-bar-max, 1200px);
+	margin-inline: auto;
+	padding: var(--mmf-bar-py, 0) var(--mmf-bar-px, 0);
+}
+
+/* ---------------------------------------------------------------- Top bar */
+
+.mmf__bar {
+	display: flex;
+	align-items: var(--mmf-bar-valign, center);
+	justify-content: var(--mmf-bar-align, flex-start);
+	gap: var(--mmf-bar-gap, 8px);
+	height: var(--mmf-bar-h, auto);
+	min-height: var(--mmf-bar-minh, var(--mmf-bar-h, auto));
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.mmf__item {
+	position: relative;
+	margin: 0;
+}
+
+.mmf__item--fullpanel {
+	position: static;
+}
+
+.mmf__link {
+	display: flex;
+	align-items: center;
+	gap: var(--mmf-top-icon-gap, 8px);
+	text-decoration: none;
+	transition:
+		color var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		background-color var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		border-color var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+.mmf .mmf__link--top {
+	position: relative;
+	padding: var(--mmf-top-py, 10px) var(--mmf-top-px, 14px);
+	font-family: var(--mmf-top-ff, var(--mmf-font, inherit));
+	font-size: var(--mmf-top-fs, var(--mmf-fs, inherit));
+	font-weight: var(--mmf-top-fw, var(--mmf-fw, inherit));
+	font-style: var(--mmf-top-fst, inherit);
+	line-height: var(--mmf-top-lh, var(--mmf-lh, 1.2));
+	letter-spacing: var(--mmf-top-ls, var(--mmf-ls, inherit));
+	text-transform: var(--mmf-top-tt, var(--mmf-tt, none));
+	text-align: var(--mmf-top-ta, left);
+	justify-content: var(--mmf-top-justify, flex-start);
+	min-width: var(--mmf-top-minw, 0);
+	color: var(--mmf-top-c, var(--mmf-color, inherit));
+	background: var(--mmf-top-bg, transparent);
+	border: var(--mmf-top-border, 0 solid transparent);
+	border-radius: var(--mmf-top-radius, 0);
+	white-space: nowrap;
+}
+
+/* When a top item is centred, its inner text block must centre too. */
+
+.mmf__link--top .mmf__link-text {
+	align-items: var(--mmf-top-text-items, stretch);
+}
+
+.mmf__item:hover > .mmf__link--top,
+.mmf__item.is-open > .mmf__link--top {
+	color: var(--mmf-top-ch, var(--mmf-color-hover, var(--mmf-top-c, var(--mmf-color, inherit))));
+	background: var(--mmf-top-bgh, var(--mmf-top-bg, transparent));
+	border: var(--mmf-top-border-h, var(--mmf-top-border, 0 solid transparent));
+}
+
+.mmf__item--current > .mmf__link--top {
+	color: var(--mmf-top-ca, var(--mmf-accent, var(--mmf-top-c, var(--mmf-color, inherit))));
+	background: var(--mmf-top-bga, var(--mmf-top-bg, transparent));
+}
+
+.mmf__link-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.mmf__desc {
+	margin-top: var(--mmf-desc-mt, 2px);
+	font-size: var(--mmf-desc-fs, 0.8em);
+	font-weight: var(--mmf-desc-fw, 400);
+	line-height: var(--mmf-desc-lh, 1.35);
+	color: var(--mmf-desc-c, var(--mmf-muted, inherit));
+	opacity: var(--mmf-desc-op, 0.7);
+	white-space: normal;
+}
+
+.mmf .mmf__badge {
+	display: inline-block;
+	margin-left: 8px;
+	vertical-align: middle;
+	white-space: nowrap;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	font-size: var(--mmf-badge-fs, 10px);
+	font-weight: var(--mmf-badge-fw, 600);
+	line-height: 1;
+	padding: var(--mmf-badge-py, 3px) var(--mmf-badge-px, 6px);
+	border-radius: var(--mmf-badge-radius, 999px);
+	background: var(--mmf-badge-bg, var(--mmf-accent, currentColor));
+	color: var(--mmf-badge-c, #fff);
+}
+
+.mmf__caret {
+	width: var(--mmf-caret-size, 8px);
+	height: var(--mmf-caret-size, 8px);
+	flex: none;
+}
+
+/* Underline hover effects */
+
+.mmf__link--top::after {
+	content: "";
+	position: absolute;
+	left: var(--mmf-top-px, 14px);
+	right: var(--mmf-top-px, 14px);
+	bottom: var(--mmf-top-ul-b, 6px);
+	height: var(--mmf-top-ul-h, 2px);
+	background: var(--mmf-top-ul-c, var(--mmf-accent, currentColor));
+	opacity: 0;
+	transform: scaleX(0);
+	transform-origin: left center;
+	transition:
+		transform var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		opacity var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+	pointer-events: none;
+}
+
+.mmf--ul-none .mmf__link--top::after {
+	display: none;
+}
+
+.mmf--ul-slide .mmf__item:hover > .mmf__link--top::after,
+.mmf--ul-slide .mmf__item.is-open > .mmf__link--top::after,
+.mmf--ul-grow .mmf__item:hover > .mmf__link--top::after,
+.mmf--ul-grow .mmf__item.is-open > .mmf__link--top::after,
+.mmf--ul-fade .mmf__item:hover > .mmf__link--top::after,
+.mmf--ul-center .mmf__item:hover > .mmf__link--top::after {
+	opacity: 1;
+	transform: scaleX(1);
+}
+
+.mmf--ul-grow .mmf__link--top::after,
+.mmf--ul-center .mmf__link--top::after {
+	transform-origin: center;
+}
+
+.mmf--ul-fade .mmf__link--top::after {
+	transform: scaleX(1);
+}
+
+.mmf--ul-always .mmf__link--top::after {
+	opacity: 1;
+	transform: scaleX(1);
+}
+
+.mmf__toggle {
+	display: none;
+	appearance: none;
+	background: none;
+	border: 0;
+	padding: 12px;
+	cursor: pointer;
+	color: inherit;
+}
+
+/* -------------------------------------------------------------- Mega panel */
+
+.mmf__panel {
+	position: absolute;
+	isolation: isolate;
+	background-image: none;
+	top: calc(100% + var(--mmf-panel-offset, 0px));
+	left: 0;
+	z-index: var(--mmf-z-panel, 100);
+	width: var(--mmf-panel-w, 900px);
+	max-width: 100vw;
+	min-height: var(--mmf-panel-minh, 0);
+	/* Never taller than the room below the bar. The fallback formula assumes
+	   the bar sits at the top of the screen; with a stack of header rows above
+	   it that is wrong by exactly the height of those rows, so a tall panel ran
+	   past the bottom edge and never showed a scrollbar — it believed it fit.
+	   --mmf-panel-avail is measured from the bar itself and is the real
+	   number; the formula stays as the answer for when no script has run. */
+	/* Whichever is smaller: what was asked for, and what there is room for.
+	   A height in viewport units cannot know where the panel begins — 74vh is
+	   measured from the top of the screen, but the panel starts below a header
+	   — so on its own it runs past the bottom edge and the last rows sit
+	   against the frame. With the admin bar pushing everything down it is
+	   worse by exactly the bar's height. The chosen value still applies; it
+	   just cannot exceed the room below the menu. */
+	max-height: min(
+		var( --mmf-panel-maxh, 100vh ),
+		var( --mmf-panel-avail, calc(100vh - var(--mmf-bar-h, 64px) - 40px) )
+	);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: var(--mmf-panel-p, 28px);
+	color: var(--mmf-panel-c, var(--mmf-color, inherit));
+	background-color: var(--mmf-panel-bg, var(--mmf-surface, #fff));
+	background-size: cover;
+	background-position: center;
+	border: var(--mmf-panel-border, 1px solid var(--mmf-border-color, rgba(0, 0, 0, 0.08)));
+	border-radius: var(--mmf-panel-radius, 12px);
+	box-shadow: var(--mmf-panel-shadow, 0 18px 50px -12px rgba(0, 0, 0, 0.18));
+	text-align: var(--mmf-panel-ta, left);
+}
+
+/* A full-width panel is positioned against the menu, not against its own
+   menu item. Anchoring it to the item made left:50%/-50vw resolve from the
+   item's centre, so the panel sat wherever that item happened to be — it
+   overflowed off one edge and left a gap at the other.
+   The item is made static (see .mmf__item--fullpanel) so the containing block
+   becomes .mmf itself; JS then corrects the last pixel or two. */
+.mmf__panel--full {
+	left: calc(50% - 50vw);
+	width: 100vw;
+	margin-left: 0;
+	border-radius: 0;
+	border-left: 0;
+	border-right: 0;
+}
+
+.mmf__panel--full .mmf__panel-inner {
+	margin-inline: auto;
+}
+
+.mmf__panel--container {
+	left: 0;
+	width: var(--mmf-bar-max, 1200px);
+	max-width: calc(100vw - 32px);
+}
+
+.mmf__row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--mmf-row-gap, 24px) var(--mmf-col-gap, 24px);
+}
+
+.mmf__row + .mmf__row {
+	margin-top: var(--mmf-row-gap, 24px);
+}
+
+.mmf__col {
+	flex: 1 1 calc((var(--mmf-span, 3) / 12 * 100%) - var(--mmf-col-gap, 24px));
+	min-width: 0;
+}
+
+.mmf__col + .mmf__col {
+	border-left: var(--mmf-col-divider, 0 solid transparent);
+	padding-left: var(--mmf-col-divider-pad, 0);
+}
+
+.mmf__heading {
+	display: block;
+	margin: 0 0 var(--mmf-h-mb, 10px);
+	padding-bottom: var(--mmf-h-pb, 0);
+	font-family: var(--mmf-h-ff, var(--mmf-font, inherit));
+	font-size: var(--mmf-h-fs, var(--mmf-fs, inherit));
+	font-weight: var(--mmf-h-fw, 700);
+	color: var(--mmf-h-c, var(--mmf-color, inherit));
+	text-transform: var(--mmf-h-tt, none);
+	letter-spacing: var(--mmf-h-ls, var(--mmf-ls, inherit));
+	text-align: var(--mmf-h-ta, var(--mmf-panel-ta, left));
+	border-bottom: var(--mmf-h-border, 0 solid var(--mmf-border-color, transparent));
+	/* The rule spans the column by default; set it to fit-content to stop it
+	   at the end of the words instead. */
+	width: var(--mmf-h-rule-width, auto);
+}
+
+.mmf .mmf__heading-link {
+	color: inherit;
+	text-decoration: none;
+	transition: color var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+.mmf__heading-link:hover {
+	color: var(--mmf-h-ch, var(--mmf-color-hover, var(--mmf-h-c, var(--mmf-color, inherit))));
+}
+
+.mmf__list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.mmf__list--nested {
+	margin-left: var(--mmf-l-indent, 12px);
+	padding-left: 8px;
+	border-left: var(--mmf-l-nested-border, 1px solid rgba(0, 0, 0, 0.08));
+}
+
+.mmf__list-item + .mmf__list-item {
+	border-top: var(--mmf-l-divider, 0 solid transparent);
+}
+
+.mmf .mmf__list-link {
+	display: flex;
+	align-items: center;
+	gap: var(--mmf-l-gap, 10px);
+	padding: var(--mmf-l-py, 6px) var(--mmf-l-px, 0);
+	font-family: var(--mmf-l-ff, var(--mmf-font, inherit));
+	font-size: var(--mmf-l-fs, var(--mmf-fs, inherit));
+	font-weight: var(--mmf-l-fw, var(--mmf-fw, inherit));
+	line-height: var(--mmf-l-lh, var(--mmf-lh, 1.4));
+	letter-spacing: var(--mmf-l-ls, var(--mmf-ls, inherit));
+	text-transform: var(--mmf-l-tt, var(--mmf-tt, none));
+	text-align: var(--mmf-l-ta, var(--mmf-panel-ta, left));
+	justify-content: var(--mmf-l-justify, flex-start);
+	color: var(--mmf-l-c, var(--mmf-color, inherit));
+	background: var(--mmf-l-bg, transparent);
+	border-radius: var(--mmf-l-radius, 0);
+	text-decoration: none;
+	transition:
+		color var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		background-color var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		transform var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+.mmf__list-link:hover {
+	color: var(--mmf-l-ch, var(--mmf-color-hover, var(--mmf-l-c, var(--mmf-color, inherit))));
+	background: var(--mmf-l-bgh, var(--mmf-l-bg, transparent));
+}
+
+.mmf--hover-shift .mmf__list-link:hover {
+	transform: translateX(3px);
+}
+
+/* ---------------------------------------------------------------- Media */
+
+/* The frame decides the shape, not the file.
+
+   Sizing the image itself left its height free to fall back to auto, so a
+   wide product shot came out 32x22 and a tall one 32x48 among thirty-nine
+   squares. One tall thumbnail makes its row taller than the rest, which is
+   what ate the space at the foot of the panel.
+
+   The frame now holds the shape and the image fills it, so a mixed library of
+   photographs still produces one clean column. --mmf-img-ratio changes the
+   shape for every thumbnail at once; 1 is square, 4/3 and 16/9 work too. */
+.mmf__list-media,
+.mmf__link-media {
+	flex: none;
+	display: block;
+	overflow: hidden;
+	width: var(--mmf-img-w, 40px);
+	border-radius: var(--mmf-img-radius, 6px);
+}
+
+.mmf__list-media img,
+.mmf__link-media img {
+	display: block;
+	/* The shape lives on the image, not on the frame around it. A percentage
+	   height against a frame whose own height is auto resolves to auto, which
+	   is how a wide photograph came out 32x21 next to a square one. An aspect
+	   ratio needs nothing from the parent. */
+	width: 100%;
+	height: var(--mmf-img-h, auto);
+	aspect-ratio: var(--mmf-img-ratio, 1);
+	object-fit: var(--mmf-img-fit, cover);
+	border: var(--mmf-img-border, 0 solid transparent);
+	border-radius: var(--mmf-img-radius, 6px);
+	box-shadow: var(--mmf-img-shadow, none);
+	opacity: var(--mmf-img-op, 1);
+	filter: grayscale(var(--mmf-img-gray, 0));
+	transition:
+		opacity var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		filter var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		transform var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+/* An image held back until its panel opens has no address yet, and an <img>
+   without one is drawn as its alt text. That text set the box's height:
+   measured on a live shop, a 44px thumbnail stood 44x113 until its picture
+   arrived. Panels lay out their columns while closed, so they were laid out
+   for boxes that shrank the moment the pictures came, and a column stood
+   empty. Hidden text and no automatic minimum height keep the box exactly the
+   shape the picture will have. */
+.mmf img[data-mmf-defer] {
+	overflow: hidden;
+	min-height: 0;
+	font-size: 0;
+	color: transparent;
+}
+
+.mmf__list-link:hover .mmf__list-media img,
+.mmf__link:hover .mmf__link-media img {
+	opacity: var(--mmf-img-op-h, var(--mmf-img-op, 1));
+	filter: grayscale(var(--mmf-img-gray-h, var(--mmf-img-gray, 0)));
+}
+
+.mmf--imghover-zoom .mmf__list-link:hover .mmf__list-media img,
+.mmf--imghover-zoom .mmf__link:hover .mmf__link-media img {
+	transform: scale(var(--mmf-img-scale-h, 1.06));
+}
+
+.mmf--imghover-lift .mmf__list-link:hover .mmf__list-media img {
+	transform: translateY(-3px);
+}
+
+.mmf__figure {
+	margin: 0;
+	overflow: hidden;
+	border-radius: var(--mmf-img-radius, 8px);
+}
+
+.mmf__image {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: var(--mmf-img-radius, 8px);
+	box-shadow: var(--mmf-img-shadow, none);
+	transition: transform var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+.mmf--imghover-zoom .mmf__figure:hover .mmf__image {
+	transform: scale(var(--mmf-img-scale-h, 1.04));
+}
+
+.mmf__caption {
+	margin-top: 6px;
+	font-size: var(--mmf-desc-fs, 12px);
+	color: var(--mmf-desc-c, var(--mmf-muted, inherit));
+	opacity: var(--mmf-desc-op, 0.7);
+}
+
+/* Logos — inline SVG inherits colour so it can be themed */
+
+.mmf__logo-link {
+	display: inline-flex;
+	color: var(--mmf-logo-c, currentColor);
+	transition: color var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+.mmf__logo-link:hover {
+	color: var(--mmf-logo-ch, var(--mmf-logo-c, currentColor));
+}
+
+.mmf__logo,
+.mmf__svg svg {
+	display: block;
+	width: var(--mmf-logo-w, auto);
+	height: var(--mmf-logo-h, auto);
+	max-width: 100%;
+	object-fit: contain;
+}
+
+.mmf__svg svg {
+	fill: currentColor;
+}
+
+.mmf__count {
+	opacity: 0.5;
+	font-size: 0.85em;
+}
+
+/* Scoped to the menu on purpose.
+   
+   A bare .mmf__button is one class. A theme's own `.breakdance a` is one class
+   and one element, which outranks it — so a shop that set white text on its
+   drawer buttons got the theme's link brown on the plugin's orange, and the
+   setting appeared to do nothing. */
+.mmf .mmf__button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: var(--mmf-btn-py, 10px) var(--mmf-btn-px, 18px);
+	font-size: var(--mmf-btn-fs, inherit);
+	font-weight: var(--mmf-btn-fw, 600);
+	color: var(--mmf-btn-c, #fff);
+	background: var(--mmf-btn-bg, var(--mmf-accent, currentColor));
+	border: var(--mmf-btn-border, 0 solid transparent);
+	border-radius: var(--mmf-btn-radius, 6px);
+	text-decoration: none;
+	transition:
+		color var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		background-color var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+.mmf .mmf__button:hover {
+	color: var(--mmf-btn-ch, var(--mmf-btn-c, #fff));
+	background: var(--mmf-btn-bgh, var(--mmf-btn-bg, var(--mmf-accent, currentColor)));
+}
+
+.mmf__button--outline {
+	background: transparent;
+	border: var(--mmf-btn-border, 1px solid currentColor);
+	color: var(--mmf-btn-c, inherit);
+}
+
+/* ------------------------------------------------ Level 3 dropdown/flyout */
+
+.mmf__sub {
+	position: absolute;
+	top: calc(100% + var(--mmf-panel-offset, 0px));
+	left: 0;
+	z-index: var(--mmf-z-panel, 100);
+	min-width: var(--mmf-sub-minw, 240px);
+	margin: 0;
+	padding: var(--mmf-sub-p, 8px);
+	list-style: none;
+	color: var(--mmf-panel-c, var(--mmf-color, inherit));
+	background: var(--mmf-sub-bg, var(--mmf-panel-bg, var(--mmf-surface, #fff)));
+	border: var(--mmf-sub-border, var(--mmf-panel-border, 1px solid var(--mmf-border-color, rgba(0, 0, 0, 0.08))));
+	border-radius: var(--mmf-sub-radius, var(--mmf-panel-radius, 12px));
+	box-shadow: var(--mmf-sub-shadow, var(--mmf-panel-shadow, 0 18px 50px -12px rgba(0, 0, 0, 0.18)));
+	max-height: min(
+		var( --mmf-sub-maxh, 100vh ),
+		var( --mmf-panel-avail, calc(100vh - var(--mmf-bar-h, 64px) - 40px) )
+	);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.mmf__sub .mmf__sub {
+	top: calc(var(--mmf-sub-p, 8px) * -1);
+	left: 100%;
+}
+
+.mmf__item--flip > .mmf__sub {
+	left: auto;
+	right: 100%;
+}
+
+.mmf__link--sub {
+	padding: var(--mmf-l-py, 6px) var(--mmf-l-px, 12px);
+	font-family: var(--mmf-l-ff, var(--mmf-font, inherit));
+	font-size: var(--mmf-l-fs, var(--mmf-fs, inherit));
+	font-weight: var(--mmf-l-fw, var(--mmf-fw, inherit));
+	color: var(--mmf-l-c, var(--mmf-color, inherit));
+	background: var(--mmf-l-bg, transparent);
+	border-radius: var(--mmf-l-radius, 0);
+	justify-content: space-between;
+}
+
+.mmf__link--sub:hover {
+	color: var(--mmf-l-ch, var(--mmf-color-hover, var(--mmf-l-c, var(--mmf-color, inherit))));
+	background: var(--mmf-l-bgh, transparent);
+}
+
+.mmf__link--sub .mmf__caret--chevron {
+	transform: rotate(-45deg);
+}
+
+/* ------------------------------------------------------------- Animations */
+
+.mmf__panel[hidden],
+.mmf__sub[hidden] {
+	display: block;
+	visibility: hidden;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.mmf__panel,
+.mmf__sub {
+	transition:
+		opacity var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		transform var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		visibility var(--mmf-duration, 240ms);
+}
+
+.mmf--anim-fade-down .mmf__panel[hidden],
+.mmf--anim-fade-down .mmf__sub[hidden] {
+	transform: translateY(calc(var(--mmf-anim-distance, 8px) * -1));
+}
+
+.mmf--anim-fade-up .mmf__panel[hidden],
+.mmf--anim-fade-up .mmf__sub[hidden] {
+	transform: translateY(var(--mmf-anim-distance, 8px));
+}
+
+.mmf--anim-slide-down .mmf__panel[hidden],
+.mmf--anim-slide-down .mmf__sub[hidden] {
+	transform: translateY(calc(var(--mmf-anim-distance, 16px) * -1)) scaleY(0.96);
+	transform-origin: top center;
+}
+
+.mmf--anim-zoom .mmf__panel[hidden],
+.mmf--anim-zoom .mmf__sub[hidden] {
+	transform: scale(0.97);
+	transform-origin: top center;
+}
+
+.mmf--anim-slide-out .mmf__sub[hidden] {
+	transform: translateX(calc(var(--mmf-anim-distance, 10px) * -1));
+}
+
+.mmf--anim-flip .mmf__panel[hidden],
+.mmf--anim-flip .mmf__sub[hidden] {
+	transform: perspective(800px) rotateX(-12deg);
+	transform-origin: top center;
+}
+
+.mmf--anim-none .mmf__panel,
+.mmf--anim-none .mmf__sub {
+	transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.mmf *,
+	.mmf *::before,
+	.mmf *::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+	}
+}
+
+/* -------------------------------------------------------------- Hamburger */
+
+.mmf__burger {
+	display: none;
+	appearance: none;
+	background: var(--mmf-burger-bg, none);
+	border: 0;
+	border-radius: var(--mmf-burger-box-radius, 0);
+	padding: var(--mmf-burger-p, 10px);
+	cursor: pointer;
+	color: var(--mmf-burger-c, currentColor);
+	position: relative;
+	transition:
+		color var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		background-color var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		transform 120ms var(--mmf-ease, ease);
+}
+
+.mmf__burger[aria-expanded="true"] {
+	color: var(--mmf-burger-c-open, var(--mmf-burger-c, currentColor));
+}
+
+.mmf__burger-box {
+	position: relative;
+	display: block;
+	width: var(--mmf-burger-size, 22px);
+	height: calc(var(--mmf-burger-size, 22px) * 0.7);
+}
+
+.mmf__burger-inner,
+.mmf__burger-inner::before,
+.mmf__burger-inner::after {
+	position: absolute;
+	left: 0;
+	width: 100%;
+	height: var(--mmf-burger-weight, 2px);
+	background: currentColor;
+	border-radius: var(--mmf-burger-radius, 2px);
+	transition:
+		transform var(--mmf-burger-duration, var(--mmf-drawer-duration, 260ms))
+			var(--mmf-burger-ease, var(--mmf-drawer-ease, cubic-bezier(0.32, 0.72, 0, 1))),
+		opacity var(--mmf-burger-duration, var(--mmf-drawer-duration, 260ms))
+			var(--mmf-burger-ease, var(--mmf-drawer-ease, cubic-bezier(0.32, 0.72, 0, 1))),
+		width var(--mmf-burger-duration, var(--mmf-drawer-duration, 260ms))
+			var(--mmf-burger-ease, var(--mmf-drawer-ease, cubic-bezier(0.32, 0.72, 0, 1))),
+		top var(--mmf-burger-duration, var(--mmf-drawer-duration, 260ms))
+			var(--mmf-burger-ease, var(--mmf-drawer-ease, cubic-bezier(0.32, 0.72, 0, 1))),
+		left var(--mmf-burger-duration, var(--mmf-drawer-duration, 260ms))
+			var(--mmf-burger-ease, var(--mmf-drawer-ease, cubic-bezier(0.32, 0.72, 0, 1))),
+		height var(--mmf-burger-duration, var(--mmf-drawer-duration, 260ms))
+			var(--mmf-burger-ease, var(--mmf-drawer-ease, cubic-bezier(0.32, 0.72, 0, 1))),
+		margin-top var(--mmf-burger-duration, var(--mmf-drawer-duration, 260ms))
+			var(--mmf-burger-ease, var(--mmf-drawer-ease, cubic-bezier(0.32, 0.72, 0, 1))),
+		border-radius var(--mmf-burger-duration, var(--mmf-drawer-duration, 260ms))
+			var(--mmf-burger-ease, var(--mmf-drawer-ease, cubic-bezier(0.32, 0.72, 0, 1)));
+}
+
+.mmf__burger-inner {
+	top: 50%;
+	margin-top: calc(var(--mmf-burger-weight, 2px) / -2);
+}
+
+.mmf__burger-inner::before,
+.mmf__burger-inner::after {
+	content: "";
+}
+
+.mmf__burger-inner::before {
+	top: calc(var(--mmf-burger-gap, 7px) * -1);
+}
+
+.mmf__burger-inner::after {
+	top: var(--mmf-burger-gap, 7px);
+}
+
+.mmf__burger--squeeze[aria-expanded="true"] .mmf__burger-inner {
+	transform: rotate(45deg);
+}
+
+.mmf__burger--squeeze[aria-expanded="true"] .mmf__burger-inner::before {
+	top: 0;
+	opacity: 0;
+}
+
+.mmf__burger--squeeze[aria-expanded="true"] .mmf__burger-inner::after {
+	top: 0;
+	transform: rotate(-90deg);
+}
+
+.mmf__burger--spin[aria-expanded="true"] .mmf__burger-inner {
+	transform: rotate(225deg);
+}
+
+.mmf__burger--spin[aria-expanded="true"] .mmf__burger-inner::before {
+	top: 0;
+	opacity: 0;
+}
+
+.mmf__burger--spin[aria-expanded="true"] .mmf__burger-inner::after {
+	top: 0;
+	transform: rotate(-90deg);
+}
+
+.mmf__burger--arrow[aria-expanded="true"] .mmf__burger-inner::before {
+	transform: translate3d(20%, 0, 0) rotate(45deg) scaleX(0.7);
+}
+
+.mmf__burger--arrow[aria-expanded="true"] .mmf__burger-inner::after {
+	transform: translate3d(20%, 0, 0) rotate(-45deg) scaleX(0.7);
+}
+
+/* The middle bar steps aside by losing its colour, not its opacity: the other
+   two bars are drawn inside it, and an opacity of 0 took them with it — so the
+   Cross animation showed nothing at all. */
+.mmf__burger--cross[aria-expanded="true"] .mmf__burger-inner {
+	background-color: transparent;
+}
+
+.mmf__burger--cross[aria-expanded="true"] .mmf__burger-inner::before {
+	top: 0;
+	transform: rotate(45deg);
+}
+
+.mmf__burger--cross[aria-expanded="true"] .mmf__burger-inner::after {
+	top: 0;
+	transform: rotate(-45deg);
+}
+
+.mmf__burger--elastic .mmf__burger-inner,
+.mmf__burger--elastic .mmf__burger-inner::before,
+.mmf__burger--elastic .mmf__burger-inner::after {
+	transition-timing-function: cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+/* The same path, without the spring. Elastic's curve dips below zero at the
+   start and passes one at the end — the bars pull back, overshoot and snap,
+   which on a live shop read as explosive. This curve starts quickly and
+   settles, with no overshoot at all; it is the calm curve used elsewhere. */
+.mmf__burger--elastic-soft .mmf__burger-inner,
+.mmf__burger--elastic-soft .mmf__burger-inner::before,
+.mmf__burger--elastic-soft .mmf__burger-inner::after {
+	transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Elastic was written for icons whose middle bar sits at the top, and here it
+   sits in the middle: the cross landed 7 and 13 pixels off centre, one arm
+   short. The middle bar now turns where it is, and the lower bar moves up by
+   one gap rather than two. */
+.mmf__burger--elastic[aria-expanded="true"] .mmf__burger-inner,
+.mmf__burger--elastic-soft[aria-expanded="true"] .mmf__burger-inner {
+	transform: rotate(135deg);
+}
+
+.mmf__burger--elastic[aria-expanded="true"] .mmf__burger-inner::before,
+.mmf__burger--elastic-soft[aria-expanded="true"] .mmf__burger-inner::before {
+	opacity: 0;
+	transform: translateY(var(--mmf-burger-gap, 7px));
+}
+
+.mmf__burger--elastic[aria-expanded="true"] .mmf__burger-inner::after,
+.mmf__burger--elastic-soft[aria-expanded="true"] .mmf__burger-inner::after {
+	transform: translateY(calc(var(--mmf-burger-gap, 7px) * -1)) rotate(-270deg);
+}
+
+.mmf__burger--plus[aria-expanded="true"] .mmf__burger-inner {
+	transform: rotate(135deg);
+}
+
+.mmf__burger--plus[aria-expanded="true"] .mmf__burger-inner::before {
+	top: 0;
+	opacity: 0;
+}
+
+.mmf__burger--plus[aria-expanded="true"] .mmf__burger-inner::after {
+	top: 0;
+	transform: rotate(90deg);
+}
+
+.mmf__burger--minimal .mmf__burger-inner::before {
+	width: 65%;
+}
+
+.mmf__burger--minimal[aria-expanded="true"] .mmf__burger-inner {
+	transform: rotate(45deg);
+}
+
+.mmf__burger--minimal[aria-expanded="true"] .mmf__burger-inner::before {
+	top: 0;
+	width: 100%;
+	opacity: 0;
+}
+
+.mmf__burger--minimal[aria-expanded="true"] .mmf__burger-inner::after {
+	top: 0;
+	transform: rotate(-90deg);
+}
+
+/* ------------------------------------------------------- Mobile / drawer */
+
+.mmf__drawer-head,
+.mmf__overlay {
+	display: none;
+}
+
+.mmf__close {
+	position: relative;
+	flex: none;
+	width: 40px;
+	height: 40px;
+	appearance: none;
+	background: var(--mmf-close-bg, rgba(22, 24, 29, 0.05));
+	border: 0;
+	border-radius: 50%;
+	cursor: pointer;
+	color: inherit;
+	transition:
+		background-color var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		color var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		transform 120ms var(--mmf-ease, ease);
+}
+
+.mmf__close:hover {
+	background: var(--mmf-close-bg-hover, rgba(22, 24, 29, 0.1));
+}
+
+.mmf__close span {
+	position: absolute;
+	inset: 50% 12px auto;
+	height: 1.5px;
+	background: currentColor;
+	border-radius: 2px;
+}
+
+.mmf__close span:first-child {
+	transform: rotate(45deg);
+}
+
+.mmf__close span:last-child {
+	transform: rotate(-45deg);
+}
+
+/* The portal host exists only to carry the menu's classes down to the drawer
+   it holds; it must not be a box of its own. display: contents removes the
+   host from layout entirely while its children — both fixed — render exactly
+   as before. It still inherits, so the per-menu CSS variables reach the
+   drawer unchanged. */
+/* Collapsed, the menu paints nothing and keeps its width.
+
+   The bar's background, border, radius and hover colour belong to a bar. With
+   the bar gone they drew a white box the width of the column across the
+   header, over the theme's own logo — so they are switched off here.
+
+   The width stays. Shrinking the root to its hamburger was the first fix for
+   that white box, and it broke the thing that decides the breakpoint: the menu
+   measures the room it has, and once collapsed it was 42px wide, so it read
+   "narrow" forever and could never expand again. Moving the measurement to the
+   parent only moved the problem — a shortcode wrapper hugs its contents too.
+   An element must not change the measurement it is judged by.
+
+   Nothing is painted, so full width costs nothing visually; pointer-events
+   keeps it from swallowing clicks meant for whatever sits behind it. */
+.mmf.is-mobile,
+.mmf.is-mobile:hover {
+	display: flex;
+	justify-content: var(--mmf-bar-align, flex-start);
+	align-items: center;
+	background: none;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	pointer-events: none;
+}
+
+.mmf.is-mobile > * {
+	pointer-events: auto;
+}
+
+.mmf.is-mobile .mmf__burger {
+	display: inline-flex;
+}
+
+.mmf.is-mobile .mmf__toggle {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border-radius: 50%;
+	transition:
+		background-color var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		transform 120ms var(--mmf-ease, ease);
+}
+
+.mmf.is-mobile .mmf__toggle:hover,
+.mmf.is-mobile .mmf__toggle[aria-expanded="true"] {
+	background: var(--mmf-l-bgh, rgba(22, 24, 29, 0.05));
+}
+
+/* The drawer's own box. The edge it is anchored to, and the offset that hides
+   it, are set by the position rules below — as a variable, never as a
+   `transform`. Three separate blocks used to write that transform (edge,
+   display mode, opening effect) at three different specificities, so picking
+   "sheet" while the position said "right" gave you a slide from the right:
+   the losing rule was the one the user had just chosen. The transform now has
+   exactly one author, further down, and reads the value from here. */
+
+.mmf.is-mobile .mmf__viewport {
+	--mmf-drawer-hidden: translateX(100%);
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	z-index: var(--mmf-z-drawer, 10000);
+	display: flex;
+	flex-direction: column;
+	width: var(--mmf-drawer-w, 100vw);
+	width: var(--mmf-drawer-w, 100dvw);
+	max-width: var(--mmf-drawer-maxw, 100vw);
+	max-width: var(--mmf-drawer-maxw, 100dvw);
+	padding: 0;
+	font-size: var(--mmf-drawer-fs, 16px);
+	background: var(--mmf-drawer-bg, var(--mmf-surface, #fff));
+	color: var(--mmf-drawer-c, var(--mmf-color, inherit));
+	/* The drawer is the one thing that scrolls.
+	   
+	   It was overflow: hidden, and the list below it had a scroll of its own —
+	   two scrollers fighting for one finger. Now the list flows and the drawer
+	   carries it, so the menu and the buttons after it are reached with a
+	   single gesture.
+	   
+	   This line has been wrong once in a way worth naming: the edit that was
+	   meant for it landed on a thumbnail box instead, and the test passed
+	   because it asked whether the content was taller than the box rather than
+	   whether a finger could move it. With overflow: hidden the first is true
+	   and the second is false. */
+	overflow-y: auto;
+	overflow-x: hidden;
+	overscroll-behavior: contain;
+	-webkit-overflow-scrolling: touch;
+	box-shadow: var(--mmf-drawer-shadow, 0 0 60px rgba(16, 24, 40, 0.28));
+}
+
+.mmf.is-mobile.mmf--drawer-left .mmf__viewport {
+	--mmf-drawer-hidden: translateX(-100%);
+	right: auto;
+	left: 0;
+}
+
+.mmf.is-mobile.mmf--drawer-top .mmf__viewport {
+	--mmf-drawer-hidden: translateY(-100%);
+	right: 0;
+	bottom: auto;
+	left: 0;
+	width: auto;
+	/* dvh, not vh: on a phone the address bar comes and goes, and 100vh is
+	   measured against the tallest the viewport ever gets — so the foot of the
+	   menu sat underneath the browser's own bar, out of reach. Older browsers
+	   that do not know dvh keep the vh line above. */
+	max-height: var(--mmf-drawer-h, 100vh);
+	max-height: var(--mmf-drawer-h, 100dvh);
+}
+
+.mmf.is-mobile.mmf--drawer-bottom .mmf__viewport {
+	--mmf-drawer-hidden: translateY(100%);
+	top: auto;
+	right: 0;
+	left: 0;
+	width: auto;
+	/* dvh, not vh: on a phone the address bar comes and goes, and 100vh is
+	   measured against the tallest the viewport ever gets — so the foot of the
+	   menu sat underneath the browser's own bar, out of reach. Older browsers
+	   that do not know dvh keep the vh line above. */
+	max-height: var(--mmf-drawer-h, 100vh);
+	max-height: var(--mmf-drawer-h, 100dvh);
+}
+
+.mmf.is-mobile.mmf--mobile-fullscreen .mmf__viewport {
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	width: auto;
+	max-width: none;
+	max-height: none;
+}
+
+/* A proper drawer header that stays put while the list scrolls. */
+
+.mmf.is-mobile .mmf__drawer-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	flex: none;
+	margin: 0;
+	padding: var(--mmf-drawer-p, 20px);
+	background: var(--mmf-drawer-head-bg, transparent);
+	border-bottom: var(--mmf-drawer-divider, 1px solid var(--mmf-border-color, rgba(22, 24, 29, 0.08)));
+}
+
+/* Where the logo sits in the drawer's head.
+
+   The close button stays at the end; the brand takes the rest of the row and
+   places itself within it. Centred means centred on the drawer, not on what
+   is left over beside the button — so the button is balanced by an equal
+   space on the other side rather than shifting the logo off-centre. */
+.mmf.is-mobile .mmf__drawer-brand {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	justify-content: var(--mmf-drawer-brand-align, flex-start);
+}
+
+.mmf.is-mobile.mmf--brand-center .mmf__drawer-head::before {
+	content: "";
+	flex: none;
+	width: 40px;
+}
+
+/* A fixed toolbar covers the top of a full-height drawer — the shop's own
+   logo and the close button disappear behind WordPress's admin bar, which is
+   exactly where a visitor reaches first. The drawer starts below it. */
+body.admin-bar .mmf.is-mobile .mmf__viewport {
+	top: 46px;
+}
+
+@media screen and (min-width: 783px) {
+	body.admin-bar .mmf.is-mobile .mmf__viewport {
+		top: 32px;
+	}
+}
+
+.mmf.is-mobile .mmf__bar {
+	/* The list does not scroll on its own.
+	   
+	   It used to, with the foot pinned below it, and the two then competed for
+	   a screen that a phone held sideways makes 390 pixels tall. Every cure
+	   for that was a patch: let the foot shrink, cap it at two fifths, lay its
+	   buttons in a row. The drawer scrolls as one thing instead, and the
+	   buttons come after the last menu item — where a visitor scrolling a menu
+	   would expect to find them. */
+	display: block;
+	flex: 0 0 auto;
+	overflow: visible;
+	padding: 8px var(--mmf-drawer-p, 20px) 0;
+	height: auto;
+}
+
+.mmf.is-mobile .mmf__item {
+	position: static;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	border-bottom: var(--mmf-drawer-divider, 1px solid var(--mmf-border-color, rgba(22, 24, 29, 0.08)));
+}
+
+.mmf.is-mobile .mmf__item:last-child {
+	border-bottom: 0;
+}
+
+.mmf.is-mobile .mmf__link {
+	flex: 1;
+	min-width: 0;
+	padding: var(--mmf-drawer-item-py, 16px) 2px;
+	font-size: var(--mmf-drawer-fs, 16px);
+	background: none;
+	border: 0;
+	border-radius: 0;
+	white-space: normal;
+}
+
+.mmf.is-mobile .mmf__link--top {
+	font-weight: var(--mmf-drawer-fw, 500);
+	text-transform: none;
+	letter-spacing: 0;
+}
+
+.mmf.is-mobile .mmf__link::after {
+	display: none;
+}
+
+.mmf.is-mobile .mmf__link > .mmf__caret {
+	display: none;
+}
+
+/* Nested levels are stepped in, and the type quietens as you go deeper, so
+   the hierarchy reads without any lines or boxes. */
+
+.mmf.is-mobile .mmf__panel,
+.mmf.is-mobile .mmf__sub {
+	position: static;
+	width: 100%;
+	max-width: none;
+	max-height: none;
+	flex-basis: 100%;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	background: transparent;
+	transform: none;
+	display: grid;
+	grid-template-rows: 0fr;
+	opacity: 1;
+	visibility: visible;
+	overflow: hidden;
+	transition: grid-template-rows var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+.mmf.is-mobile .mmf__panel > *,
+.mmf.is-mobile .mmf__sub > * {
+	overflow: hidden;
+	min-height: 0;
+}
+
+.mmf.is-mobile .mmf__item.is-open > .mmf__panel,
+.mmf.is-mobile .mmf__item.is-open > .mmf__sub {
+	grid-template-rows: 1fr;
+	pointer-events: auto;
+}
+
+.mmf.is-mobile .mmf__panel[hidden],
+.mmf.is-mobile .mmf__sub[hidden] {
+	pointer-events: none;
+}
+
+.mmf.is-mobile .mmf__panel-inner {
+	padding: 0 0 8px var(--mmf-drawer-indent, 14px);
+}
+
+.mmf.is-mobile .mmf__row {
+	display: block;
+}
+
+.mmf.is-mobile .mmf__col {
+	width: auto;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.mmf.is-mobile .mmf__col + .mmf__col {
+	margin-top: 4px;
+}
+
+.mmf.is-mobile .mmf__heading {
+	margin: 14px 0 2px;
+	padding: 0;
+	border: 0;
+	font-size: 12px;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--mmf-muted, #6b7280);
+}
+
+.mmf.is-mobile .mmf__list-link {
+	padding: 13px 2px;
+	font-size: 15px;
+	border-radius: 0;
+	background: none;
+}
+
+.mmf.is-mobile .mmf__list-item + .mmf__list-item {
+	border-top: var(--mmf-drawer-divider, 1px solid var(--mmf-border-color, rgba(22, 24, 29, 0.06)));
+}
+
+.mmf.is-mobile .mmf__list--nested {
+	margin-left: var(--mmf-drawer-indent, 14px);
+	padding-left: 0;
+	border-left: 0;
+}
+
+/* `display` cannot be animated, so a drawer that painted its overlay by
+   flipping display:none had nothing to fade from: the dim snapped on, the
+   drawer slid, and the two never agreed. `visibility` can be transitioned —
+   it holds the old value for the whole duration and flips at the end — so the
+   overlay is always laid out and only its opacity moves. It stays
+   non-interactive while hidden, which is what the display rule was really
+   protecting against. */
+
+.mmf.is-mobile .mmf__overlay {
+	display: block;
+	position: fixed;
+	inset: 0;
+	z-index: var(--mmf-z-overlay, 9999);
+	background: var(--mmf-overlay-bg, rgba(16, 24, 40, 0.5));
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+.mmf.is-mobile.is-drawer-open .mmf__overlay {
+	opacity: 1;
+	visibility: visible;
+	pointer-events: auto;
+}
+
+/* A backdrop filter is only free when it is absent. blur(0px) still promotes
+   the whole area behind the overlay to its own layer and re-rasterises it
+   every frame of the open — the cheapest available way to make a 260ms
+   animation stutter on a phone. Applied only when there is a blur to apply. */
+.mmf.is-mobile.mmf--overlay-blur .mmf__overlay {
+	backdrop-filter: blur(var(--mmf-overlay-blur, 0px));
+}
+
+.mmf.is-mobile .mmf__drawer-foot {
+	/* Part of the menu, not a bar beneath it. It scrolls with everything
+	   else, so it costs the list nothing and needs no special case for a
+	   short screen. */
+	display: flex;
+	flex-direction: column;
+	gap: var(--mmf-drawer-foot-gap, 10px);
+	flex: 0 0 auto;
+	margin: 0;
+	padding: 16px var(--mmf-drawer-p, 20px) var(--mmf-drawer-p, 20px);
+	border-top: var(--mmf-drawer-divider, 1px solid var(--mmf-border-color, rgba(22, 24, 29, 0.08)));
+}
+
+/* Product grids and promos need room on a phone. */
+
+/* ==========================================================================
+   Carets — the expand indicator, selectable per menu and per item
+   ========================================================================== */
+
+.mmf__caret {
+	flex: none;
+	margin-left: var(--mmf-caret-gap, 2px);
+	color: var(--mmf-caret-c, currentColor);
+	transition:
+		transform var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		color var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		background-color var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+.mmf__item:hover > .mmf__link > .mmf__caret {
+	color: var(--mmf-caret-ch, var(--mmf-caret-c, currentColor));
+}
+
+/* chevron — thin two-sided arrow, the Shopify/Breakdance default */
+.mmf__caret--chevron {
+	width: var(--mmf-caret-size, 9px);
+	height: var(--mmf-caret-size, 9px);
+	border: 0;
+	border-right: var(--mmf-caret-stroke, 1.5px) solid currentColor;
+	border-bottom: var(--mmf-caret-stroke, 1.5px) solid currentColor;
+	transform: rotate(45deg) translate(-15%, -15%);
+}
+
+.mmf__item.is-open > .mmf__link > .mmf__caret--chevron,
+.mmf__toggle[aria-expanded="true"] .mmf__caret--chevron {
+	transform: rotate(-135deg) translate(-15%, -15%);
+}
+
+/* caret — solid triangle */
+.mmf__caret--caret {
+	width: 0;
+	height: 0;
+	border-left: calc(var(--mmf-caret-size, 9px) / 2) solid transparent;
+	border-right: calc(var(--mmf-caret-size, 9px) / 2) solid transparent;
+	border-top: calc(var(--mmf-caret-size, 9px) * 0.6) solid currentColor;
+}
+
+.mmf__item.is-open > .mmf__link > .mmf__caret--caret {
+	transform: rotate(180deg);
+}
+
+/* arrow — line with a head */
+.mmf__caret--arrow {
+	position: relative;
+	width: calc(var(--mmf-caret-size, 9px) * 1.4);
+	height: var(--mmf-caret-stroke, 1.5px);
+	background: currentColor;
+}
+
+.mmf__caret--arrow::after {
+	content: "";
+	position: absolute;
+	right: 0;
+	top: 50%;
+	width: calc(var(--mmf-caret-size, 9px) * 0.55);
+	height: calc(var(--mmf-caret-size, 9px) * 0.55);
+	border-right: var(--mmf-caret-stroke, 1.5px) solid currentColor;
+	border-bottom: var(--mmf-caret-stroke, 1.5px) solid currentColor;
+	transform: translateY(-50%) rotate(-45deg);
+}
+
+.mmf__item.is-open > .mmf__link > .mmf__caret--arrow {
+	transform: rotate(90deg);
+}
+
+/* plus — becomes a minus when open */
+.mmf__caret--plus {
+	position: relative;
+	width: var(--mmf-caret-size, 11px);
+	height: var(--mmf-caret-size, 11px);
+}
+
+.mmf__caret--plus::before,
+.mmf__caret--plus::after {
+	content: "";
+	position: absolute;
+	inset: 50% 0 auto;
+	height: var(--mmf-caret-stroke, 1.5px);
+	background: currentColor;
+	transition: transform var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+.mmf__caret--plus::after {
+	transform: rotate(90deg);
+}
+
+.mmf__item.is-open > .mmf__link > .mmf__caret--plus::after,
+.mmf__toggle[aria-expanded="true"] .mmf__caret--plus::after {
+	transform: rotate(0deg);
+}
+
+/* circle — chevron inside a ring */
+.mmf__caret--circle,
+.mmf__caret--circle-solid {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: calc(var(--mmf-caret-size, 9px) * 2.2);
+	height: calc(var(--mmf-caret-size, 9px) * 2.2);
+	border-radius: 50%;
+}
+
+.mmf__caret--circle {
+	border: var(--mmf-caret-stroke, 1.5px) solid currentColor;
+}
+
+.mmf__caret--circle-solid {
+	background: var(--mmf-caret-bg, rgba(0, 0, 0, 0.06));
+}
+
+.mmf__item:hover > .mmf__link > .mmf__caret--circle-solid {
+	background: var(--mmf-caret-bgh, var(--mmf-caret-bg, rgba(0, 0, 0, 0.12)));
+}
+
+.mmf__caret--circle::after,
+.mmf__caret--circle-solid::after {
+	content: "";
+	width: calc(var(--mmf-caret-size, 9px) * 0.55);
+	height: calc(var(--mmf-caret-size, 9px) * 0.55);
+	border-right: var(--mmf-caret-stroke, 1.5px) solid currentColor;
+	border-bottom: var(--mmf-caret-stroke, 1.5px) solid currentColor;
+	transform: rotate(45deg) translate(-12%, -12%);
+	transition: transform var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+.mmf__item.is-open > .mmf__link > .mmf__caret--circle::after,
+.mmf__item.is-open > .mmf__link > .mmf__caret--circle-solid::after {
+	transform: rotate(-135deg) translate(-12%, -12%);
+}
+
+.mmf__caret--custom svg {
+	width: var(--mmf-caret-size, 12px);
+	height: var(--mmf-caret-size, 12px);
+	fill: currentColor;
+}
+
+/* ==========================================================================
+   Structural items — headings that group without linking
+   ========================================================================== */
+
+.mmf__section {
+	display: block;
+	margin: var(--mmf-sec-mt, 18px) 0 var(--mmf-sec-mb, 8px);
+	padding-bottom: var(--mmf-sec-pb, 0);
+	font-family: var(--mmf-sec-ff, var(--mmf-font, inherit));
+	font-size: var(--mmf-sec-fs, 11px);
+	font-weight: var(--mmf-sec-fw, 600);
+	color: var(--mmf-sec-c, var(--mmf-color, inherit));
+	text-transform: var(--mmf-sec-tt, uppercase);
+	letter-spacing: var(--mmf-sec-ls, 0.08em);
+	text-align: var(--mmf-sec-ta, var(--mmf-panel-ta, left));
+	border-bottom: var(--mmf-sec-border, 0 solid transparent);
+	cursor: default;
+}
+
+.mmf__blk:first-child .mmf__section,
+.mmf__col > .mmf__blk:first-child .mmf__section {
+	margin-top: 0;
+}
+
+.mmf__item--section {
+	display: block;
+	pointer-events: none;
+}
+
+.mmf__item--section .mmf__section-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	pointer-events: auto;
+}
+
+.mmf__item--divider {
+	width: 100%;
+	height: 0;
+	border-top: var(--mmf-hr-border, 1px solid rgba(0, 0, 0, 0.08));
+	margin: var(--mmf-hr-my, 8px) 0;
+}
+
+.mmf__item--spacer {
+	height: var(--mmf-spacer-h, 16px);
+}
+
+.mmf__hr {
+	height: 0;
+	margin: var(--mmf-hr-my, 12px) 0;
+	border: 0;
+	border-top: var(--mmf-hr-border, 1px solid rgba(0, 0, 0, 0.08));
+}
+
+.mmf__item--button > .mmf__link {
+	padding: var(--mmf-btn-py, 10px) var(--mmf-btn-px, 18px);
+	color: var(--mmf-btn-c, #fff);
+	background: var(--mmf-btn-bg, var(--mmf-accent, currentColor));
+	border: var(--mmf-btn-border, 0 solid transparent);
+	border-radius: var(--mmf-btn-radius, 8px);
+	font-weight: var(--mmf-btn-fw, 600);
+}
+
+.mmf__item--button:hover > .mmf__link {
+	color: var(--mmf-btn-ch, var(--mmf-btn-c, #fff));
+	background: var(--mmf-btn-bgh, var(--mmf-btn-bg, var(--mmf-accent, currentColor)));
+}
+
+/* ==========================================================================
+   Blocks
+   ========================================================================== */
+
+.mmf__blk + .mmf__blk {
+	margin-top: 14px;
+}
+
+.mmf__blk--align-center {
+	text-align: center;
+}
+
+.mmf__blk--align-right {
+	text-align: right;
+}
+
+/* Search */
+
+.mmf__search {
+	position: relative;
+	display: flex;
+}
+
+.mmf__search-input {
+	width: 100%;
+	padding: var(--mmf-input-py, 11px) 40px var(--mmf-input-py, 11px) 14px;
+	color: var(--mmf-input-c, inherit);
+	background: var(--mmf-input-bg, rgba(0, 0, 0, 0.04));
+	border: var(--mmf-input-border, 1px solid transparent);
+	border-radius: var(--mmf-input-radius, 10px);
+	font: inherit;
+}
+
+.mmf__search-btn {
+	position: absolute;
+	right: 6px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 30px;
+	height: 30px;
+	appearance: none;
+	background: none;
+	border: 0;
+	cursor: pointer;
+	color: inherit;
+	opacity: 0.6;
+}
+
+.mmf__search-btn::before {
+	content: "";
+	position: absolute;
+	inset: 7px 7px auto auto;
+	width: 12px;
+	height: 12px;
+	border: 1.5px solid currentColor;
+	border-radius: 50%;
+}
+
+.mmf__search-btn::after {
+	content: "";
+	position: absolute;
+	right: 6px;
+	bottom: 7px;
+	width: 6px;
+	height: 1.5px;
+	background: currentColor;
+	transform: rotate(45deg);
+}
+
+/* Product grid */
+
+.mmf__products {
+	display: grid;
+	grid-template-columns: repeat(var(--mmf-prod-cols, 4), minmax(0, 1fr));
+	gap: 16px;
+}
+
+.mmf__product {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	color: inherit;
+	text-decoration: none;
+}
+
+.mmf__product-media {
+	display: block;
+	overflow: hidden;
+	border-radius: var(--mmf-img-radius, 8px);
+	aspect-ratio: 1;
+	background: rgba(0, 0, 0, 0.04);
+}
+
+.mmf__product-img {
+	width: 100%;
+	height: 100%;
+	object-fit: var(--mmf-img-fit, cover);
+	transition: transform var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+.mmf--imghover-zoom .mmf__product:hover .mmf__product-img {
+	transform: scale(var(--mmf-img-scale-h, 1.06));
+}
+
+.mmf__product-title {
+	font-size: var(--mmf-l-fs, 14px);
+	line-height: 1.3;
+}
+
+.mmf__product-price {
+	font-size: var(--mmf-desc-fs, 13px);
+	opacity: 0.75;
+}
+
+/* Promo card */
+
+.mmf__promo {
+	display: block;
+	overflow: hidden;
+	color: inherit;
+	text-decoration: none;
+	background: var(--mmf-card-bg, rgba(0, 0, 0, 0.03));
+	border-radius: var(--mmf-card-radius, 12px);
+}
+
+.mmf__promo-media {
+	display: block;
+	overflow: hidden;
+}
+
+.mmf__promo-img {
+	display: block;
+	width: 100%;
+	height: auto;
+	transition: transform var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+.mmf--imghover-zoom .mmf__promo:hover .mmf__promo-img {
+	transform: scale(var(--mmf-img-scale-h, 1.05));
+}
+
+.mmf__promo-body {
+	display: block;
+	padding: var(--mmf-card-p, 18px);
+}
+
+.mmf__promo-eyebrow {
+	display: block;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	opacity: 0.55;
+	margin-bottom: 6px;
+}
+
+.mmf__promo-title {
+	display: block;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.25;
+}
+
+.mmf__promo-text {
+	display: block;
+	margin-top: 6px;
+	font-size: var(--mmf-desc-fs, 13px);
+	opacity: 0.7;
+}
+
+.mmf__promo-cta {
+	display: inline-block;
+	margin-top: 10px;
+	font-size: 13px;
+	font-weight: 600;
+	border-bottom: 1px solid currentColor;
+	padding-bottom: 2px;
+}
+
+/* Widget area */
+
+.mmf__widget .widget + .widget {
+	margin-top: 16px;
+}
+
+.mmf__widget input[type="text"],
+.mmf__widget input[type="search"],
+.mmf__widget input[type="email"] {
+	width: 100%;
+	padding: var(--mmf-input-py, 11px) 14px;
+	background: var(--mmf-input-bg, rgba(0, 0, 0, 0.04));
+	border: var(--mmf-input-border, 1px solid transparent);
+	border-radius: var(--mmf-input-radius, 10px);
+	font: inherit;
+}
+
+/* Mobile: product grids and promos need room to breathe */
+
+.mmf.is-mobile .mmf__products {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mmf.is-mobile .mmf__blk + .mmf__blk {
+	margin-top: 12px;
+}
+
+/* Auto-generated panels */
+
+.mmf__auto-media {
+	display: block;
+	margin-bottom: 10px;
+	overflow: hidden;
+	border-radius: var(--mmf-img-radius, 8px);
+}
+
+.mmf__auto-img {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 4 / 3;
+	object-fit: var(--mmf-img-fit, cover);
+	transition: transform var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+.mmf--imghover-zoom .mmf__auto-media:hover .mmf__auto-img {
+	transform: scale(var(--mmf-img-scale-h, 1.05));
+}
+
+.mmf__row--auto .mmf__heading-link {
+	display: block;
+}
+
+.mmf__view-all {
+	font-weight: 600;
+	opacity: 0.75;
+}
+
+.mmf__view-all::after {
+	content: " →";
+}
+
+.mmf__list-item--all {
+	margin-top: 4px;
+}
+
+/* ==========================================================================
+   Bar: separators, sticky shrink, full-bleed background
+   ========================================================================== */
+
+.mmf__item + .mmf__item::before {
+	content: "";
+	position: absolute;
+	left: calc(var(--mmf-bar-gap, 8px) / -2);
+	top: 50%;
+	transform: translateY(-50%);
+	height: var(--mmf-bar-sep-h, 60%);
+	border-left: var(--mmf-bar-sep, 0 solid transparent);
+}
+
+.mmf--sticky {
+	transition:
+		background-color var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		box-shadow var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+.mmf--sticky.is-stuck {
+	background: var(--mmf-bar-bg-sticky, var(--mmf-bar-bg, transparent));
+	box-shadow: var(--mmf-bar-shadow-sticky, var(--mmf-bar-shadow, none));
+}
+
+.mmf--sticky.is-stuck .mmf__bar {
+	min-height: var(--mmf-bar-h-sticky, var(--mmf-bar-h, auto));
+}
+
+.mmf--sticky .mmf__bar {
+	transition: min-height var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+/* Bar background spans the window while the items stay in the container */
+
+.mmf--bleed {
+	width: 100vw;
+	margin-left: calc(50% - 50vw);
+}
+
+/* ==========================================================================
+   Panel geometry
+   ========================================================================== */
+
+/* Width that follows the content instead of a fixed measurement */
+.mmf__panel--fit {
+	width: max-content;
+	max-width: min(96vw, 1100px);
+}
+
+.mmf__panel--full .mmf__panel-inner {
+	max-width: var(--mmf-panel-inner-max, var(--mmf-bar-max, 1200px));
+}
+
+/* Alignment relative to the parent item */
+
+.mmf__panel--align-left {
+	left: 0;
+	right: auto;
+	margin-left: 0;
+}
+
+.mmf__panel--align-right {
+	left: auto;
+	right: 0;
+	margin-left: 0;
+}
+
+.mmf__panel--align-center {
+	left: 50%;
+	right: auto;
+	transform: translateX(-50%);
+	margin-left: 0;
+}
+
+/* The animation transforms must compose with the centring transform */
+
+.mmf--anim-fade-down .mmf__panel--align-center[hidden] {
+	transform: translateX(-50%) translateY(calc(var(--mmf-anim-distance, 8px) * -1));
+}
+
+.mmf--anim-fade-up .mmf__panel--align-center[hidden] {
+	transform: translateX(-50%) translateY(var(--mmf-anim-distance, 8px));
+}
+
+.mmf--anim-slide-down .mmf__panel--align-center[hidden] {
+	transform: translateX(-50%) translateY(calc(var(--mmf-anim-distance, 16px) * -1)) scaleY(0.96);
+}
+
+.mmf--anim-zoom .mmf__panel--align-center[hidden] {
+	transform: translateX(-50%) scale(0.97);
+}
+
+.mmf__panel--align-stretch {
+	left: 0;
+	right: 0;
+	width: auto;
+	margin-left: 0;
+}
+
+/* A usable scrollbar wherever content can scroll, rather than the OS default */
+
+.mmf__panel,
+.mmf__sub,
+.mmf.is-mobile .mmf__viewport {
+	scrollbar-width: thin;
+	scrollbar-color: var(--mmf-scroll-thumb, rgba(0, 0, 0, 0.25)) transparent;
+}
+
+.mmf__panel::-webkit-scrollbar,
+.mmf__sub::-webkit-scrollbar,
+.mmf.is-mobile .mmf__viewport::-webkit-scrollbar {
+	width: var(--mmf-scroll-width, 8px);
+}
+
+.mmf__panel::-webkit-scrollbar-track,
+.mmf__sub::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.mmf__panel::-webkit-scrollbar-thumb,
+.mmf__sub::-webkit-scrollbar-thumb,
+.mmf.is-mobile .mmf__viewport::-webkit-scrollbar-thumb {
+	background: var(--mmf-scroll-thumb, rgba(0, 0, 0, 0.25));
+	border-radius: 99px;
+}
+
+.mmf__panel::-webkit-scrollbar-thumb:hover,
+.mmf__sub::-webkit-scrollbar-thumb:hover {
+	background: var(--mmf-scroll-thumb-hover, rgba(0, 0, 0, 0.4));
+}
+
+/* Column divider padding */
+
+.mmf__col + .mmf__col {
+	padding-left: var(--mmf-col-divider-pad, 0);
+}
+
+/* A wide, thin chevron — the shape used by most Danish webshop headers */
+
+.mmf__caret--chevron-wide {
+	width: calc(var(--mmf-caret-size, 10px) * 1.15);
+	height: calc(var(--mmf-caret-size, 10px) * 0.62);
+	border: 0;
+	background: none;
+	position: relative;
+}
+
+.mmf__caret--chevron-wide::before,
+.mmf__caret--chevron-wide::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	width: 62%;
+	height: var(--mmf-caret-stroke, 1.6px);
+	background: currentColor;
+	border-radius: 2px;
+}
+
+.mmf__caret--chevron-wide::before {
+	left: 0;
+	transform: rotate(38deg);
+	transform-origin: left center;
+}
+
+.mmf__caret--chevron-wide::after {
+	right: 0;
+	transform: rotate(-38deg);
+	transform-origin: right center;
+}
+
+.mmf__item.is-open > .mmf__link > .mmf__caret--chevron-wide {
+	transform: rotate(180deg);
+}
+
+.mmf__sentinel {
+	height: 1px;
+	margin-bottom: -1px;
+	pointer-events: none;
+}
+
+/* ==========================================================================
+   Icons
+   ========================================================================== */
+
+.mmf__icon {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	margin-right: var(--mmf-icon-gap, 8px);
+	padding: var(--mmf-icon-p, 0);
+	color: var(--mmf-icon-c, currentColor);
+	background: var(--mmf-icon-bg, transparent);
+	border-radius: var(--mmf-icon-radius, 0);
+	opacity: var(--mmf-icon-op, 1);
+	transition:
+		color var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		background-color var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		opacity var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		transform var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+.mmf__icon svg {
+	display: block;
+	width: var(--mmf-icon-size, 18px);
+	height: var(--mmf-icon-size, 18px);
+	stroke-width: var(--mmf-icon-stroke, 1.7);
+}
+
+.mmf__icon-img {
+	width: var(--mmf-icon-size, 18px);
+	height: var(--mmf-icon-size, 18px);
+	object-fit: contain;
+}
+
+.mmf__link:hover > .mmf__icon,
+.mmf__list-link:hover > .mmf__icon,
+.mmf__heading-link:hover > .mmf__icon {
+	color: var(--mmf-icon-ch, var(--mmf-icon-c, currentColor));
+	background: var(--mmf-icon-bgh, var(--mmf-icon-bg, transparent));
+}
+
+/* Icon after the label instead of before it */
+
+.mmf__link > .mmf__icon:last-child,
+.mmf__list-link > .mmf__icon:last-child {
+	margin-right: 0;
+	margin-left: var(--mmf-icon-gap, 8px);
+}
+
+/* Icon stacked above the label — for icon-led top bars */
+
+.mmf__item--icon-above > .mmf__link {
+	flex-direction: column;
+	gap: 4px;
+	text-align: center;
+}
+
+.mmf__item--icon-above > .mmf__link > .mmf__icon {
+	margin: 0;
+}
+
+.mmf--imghover-zoom .mmf__list-link:hover > .mmf__icon {
+	transform: scale(1.08);
+}
+
+/* Current page — applied client-side so the markup stays cacheable */
+
+.mmf__list-link[aria-current] {
+	color: var(--mmf-l-ch, var(--mmf-color-hover, var(--mmf-l-c, var(--mmf-color, inherit))));
+	font-weight: var(--mmf-l-fw-current, 600);
+}
+
+/* ==========================================================================
+   Watermark background — sits behind the content, never over it
+   ========================================================================== */
+
+/* The watermark stays in the corner of what is on screen.
+   
+   It was drawn on a layer stretched over the whole of the panel's contents,
+   so "bottom right" meant the bottom of everything the panel holds — and in a
+   panel tall enough to scroll, that corner sits somewhere in the middle of the
+   view. On a live shop the wolf's head floated beside the fourth column.
+   
+   A background on the panel itself is fixed with regard to the panel's own
+   box and does not travel with its contents, which is the behaviour wanted:
+   the mark keeps its corner whether the visitor has scrolled or not. */
+.mmf__panel {
+	/* Two layers: a veil in the panel's own colour, and the mark beneath it.
+	   
+	   The mark used to sit on its own layer with an opacity, which worked
+	   until the panel was tall enough to scroll — the layer stretched over the
+	   whole of the contents, so its bottom corner was somewhere in the middle
+	   of the view. A background on the element itself keeps still while the
+	   contents move, and the veil is how it is made faint without touching
+	   the text above it: the fainter the mark should be, the more veil. */
+	background-image:
+		linear-gradient(
+			color-mix(in srgb, var(--mmf-panel-bg, #fff) calc(100% - var(--mmf-panel-bgop, 1) * 100%), transparent),
+			color-mix(in srgb, var(--mmf-panel-bg, #fff) calc(100% - var(--mmf-panel-bgop, 1) * 100%), transparent)
+		),
+		var(--mmf-panel-bgimg, none);
+	background-size: auto, var(--mmf-panel-bgsize, cover);
+	background-position: 0 0, var(--mmf-panel-bgpos, center);
+	background-repeat: repeat, var(--mmf-panel-bgrepeat, no-repeat);
+	background-origin: padding-box;
+}
+
+/* The opacity belongs to the mark alone, so the layer stays — it simply no
+   longer carries the picture. */
+.mmf__panel::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	background: var(--mmf-panel-bg, transparent);
+	opacity: var(--mmf-panel-veil, 0);
+	border-radius: inherit;
+	pointer-events: none;
+}
+
+.mmf__panel-inner {
+	position: relative;
+	z-index: 1;
+}
+
+/* ==========================================================================
+   Panel layouts
+   ========================================================================== */
+
+/* columns — one tall multi-column list, the "long column" style */
+
+.mmf__panel--layout-columns .mmf__row {
+	/* Multi-column, balanced — not a grid.
+
+	   A grid gives every cell in a row the height of the tallest one. With
+	   groups as uneven as a shop's real categories, one fifteen-item column
+	   made its whole row a thousand pixels tall, the short groups beside it
+	   sat in empty space, and everything after was pushed below the fold: a
+	   panel crammed into the left with nothing on the right and no room at
+	   the bottom.
+
+	   Multi-column equalises height instead. The same eight groups fill five
+	   columns of roughly the same length and the panel stops needing to
+	   scroll at all. break-inside keeps each group whole.
+
+	   The count says how many columns there are to work with, the width says
+	   how narrow one may get. Both matter: a count alone was what made seven
+	   headings collapse into a fixed four. */
+	display: block;
+	columns: var(--mmf-col-min, 220px) var(--mmf-panel-cols, var(--mmf-cols-auto, 4));
+	column-gap: var(--mmf-col-gap, 32px);
+	orphans: 1;
+	widows: 1;
+}
+
+.mmf__panel--layout-columns .mmf__col {
+	/* A group stays whole.
+
+	   Letting it flow into the next column made every panel fit, and it was
+	   the wrong trade: the continuation arrives without its heading, so a
+	   reader meets a list of categories belonging to nothing. Fitting is not
+	   worth that.
+
+	   The cost is that the longest single group sets the shortest the panel
+	   can be. A fourteen-item category needs more height than the panel has,
+	   at any sane row density, so the big panels scroll — with the fade at the
+	   foot now reaching the edge, that reads as "there is more below", which
+	   is what it is. */
+	break-inside: avoid;
+	page-break-inside: avoid;
+	-webkit-column-break-inside: avoid;
+	display: flow-root;
+	width: 100%;
+	margin: 0 0 var(--mmf-row-gap, 24px);
+	padding-left: 0;
+	border-left: 0;
+}
+
+/* A heading must never be the last thing in a column. */
+.mmf__panel--layout-columns .mmf__col > .mmf__blk--heading,
+.mmf__panel--layout-columns .mmf__heading {
+	break-after: avoid;
+	page-break-after: avoid;
+	-webkit-column-break-after: avoid;
+}
+
+/* And a single row never splits down the middle. */
+.mmf__panel--layout-columns .mmf__list-item {
+	break-inside: avoid;
+	page-break-inside: avoid;
+	-webkit-column-break-inside: avoid;
+}
+
+/* flyout — a compact first level that opens sideways, like a file tree */
+
+.mmf__panel--layout-flyout {
+	width: max-content;
+	min-width: var(--mmf-sub-minw, 260px);
+	padding: var(--mmf-sub-p, 8px);
+}
+
+.mmf__panel--layout-flyout .mmf__row {
+	display: block;
+}
+
+.mmf__panel--layout-flyout .mmf__col {
+	width: 100%;
+	padding: 0;
+	border: 0;
+}
+
+.mmf__panel--layout-flyout .mmf__heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin: 0;
+	padding: var(--mmf-l-py, 8px) var(--mmf-l-px, 12px);
+	border-radius: var(--mmf-l-radius, 8px);
+	text-transform: none;
+	letter-spacing: 0;
+	font-size: var(--mmf-l-fs, 15px);
+}
+
+.mmf__panel--layout-flyout .mmf__heading-link:hover {
+	background: var(--mmf-l-bgh, rgba(0, 0, 0, 0.04));
+}
+
+.mmf__panel--layout-flyout .mmf__col > .mmf__list {
+	display: none;
+}
+
+.mmf__panel--layout-flyout .mmf__col.is-open > .mmf__list,
+.mmf__panel--layout-flyout .mmf__col:focus-within > .mmf__list {
+	display: block;
+	position: absolute;
+	top: var(--mmf-sub-p, 8px);
+	left: 100%;
+	min-width: var(--mmf-sub-minw, 260px);
+	padding: var(--mmf-sub-p, 8px);
+	background: var(--mmf-sub-bg, var(--mmf-panel-bg, var(--mmf-surface, #fff)));
+	border: var(--mmf-sub-border, var(--mmf-panel-border, 1px solid var(--mmf-border-color, rgba(0, 0, 0, 0.08))));
+	border-radius: var(--mmf-sub-radius, 12px);
+	box-shadow: var(--mmf-sub-shadow, var(--mmf-panel-shadow, 0 18px 50px -12px rgba(0, 0, 0, 0.18)));
+}
+
+.mmf__panel--layout-flyout .mmf__col {
+	position: static;
+}
+
+.mmf__panel--layout-flyout .mmf__row {
+	position: relative;
+}
+
+/* tabs — categories in a left rail, content on the right */
+
+.mmf__panel--layout-tabs .mmf__row {
+	display: grid;
+	grid-template-columns: minmax(180px, 240px) 1fr;
+	gap: 0;
+}
+
+.mmf__panel--layout-tabs .mmf__col {
+	width: auto;
+	padding: 0 var(--mmf-col-gap, 24px);
+	border-left: var(--mmf-col-divider, 1px solid rgba(0, 0, 0, 0.06));
+}
+
+.mmf__panel--layout-tabs .mmf__col:first-child {
+	border-left: 0;
+	padding-left: 0;
+}
+
+/* Mobile flattens every layout back to a stack */
+
+.mmf.is-mobile .mmf__panel--layout-columns .mmf__row {
+	column-count: 1;
+}
+
+.mmf.is-mobile .mmf__panel--layout-flyout .mmf__col > .mmf__list,
+.mmf.is-mobile .mmf__panel--layout-tabs .mmf__row {
+	display: block;
+	position: static;
+	border: 0;
+	box-shadow: none;
+	padding: 0;
+	background: none;
+}
+
+.mmf.is-mobile .mmf__panel--layout-tabs .mmf__col {
+	padding: 0;
+	border-left: 0;
+}
+
+/* ==========================================================================
+   Drawer header & footer — banner, logo, buttons above the mobile menu
+   ========================================================================== */
+
+
+.mmf__drawer-brand {
+	flex: 1;
+	min-width: 0;
+}
+
+.mmf__drawer-brand:empty {
+	display: none;
+}
+
+.mmf__drawer-brand .mmf__blk + .mmf__blk {
+	margin-top: 10px;
+}
+
+.mmf__drawer-brand .mmf__image,
+.mmf__drawer-brand .mmf__promo-img {
+	border-radius: var(--mmf-card-radius, 10px);
+}
+
+
+.mmf__drawer-foot .mmf__blk + .mmf__blk {
+	margin-top: 10px;
+}
+
+/* Hidden entirely on desktop */
+
+.mmf:not(.is-mobile) .mmf__drawer-foot {
+	display: none;
+}
+
+/* Auto panels use a real grid.
+   Flex wrapping gave uneven column widths and ragged vertical gaps; a grid
+   guarantees every column is exactly the same width whatever it contains. */
+
+/* Columns pack, they do not line up in rows.
+   A grid gives every cell in a row the height of the tallest one, so a short
+   category left a tall empty gap and pushed the next one far down the panel.
+   Multicolumn flows each block into the next available space instead. */
+
+.mmf__row--auto {
+	display: block;
+	columns: var(--mmf-col-min, 220px) var(--mmf-panel-cols, var(--mmf-cols-auto, 4));
+	column-gap: var(--mmf-col-gap, 32px);
+	orphans: 1;
+	widows: 1;
+}
+
+.mmf__row--auto > .mmf__col {
+	/* A category must never be split across two columns. */
+	break-inside: avoid;
+	page-break-inside: avoid;
+	-webkit-column-break-inside: avoid;
+	display: flow-root;
+	width: 100%;
+	margin: 0 0 var(--mmf-row-gap, 32px);
+}
+
+/* Aligned rows remain available for anyone who wants the stricter look. */
+
+.mmf__panel--rows .mmf__row--auto {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(var(--mmf-col-min, 220px), 1fr));
+	align-items: start;
+	gap: var(--mmf-row-gap, 32px) var(--mmf-col-gap, 32px);
+	columns: auto;
+}
+
+.mmf__panel--rows .mmf__row--auto > .mmf__col {
+	display: block;
+	margin-bottom: 0;
+}
+
+.mmf__row--auto .mmf__col {
+	flex: none;
+	width: auto;
+	min-width: 0;
+	padding-left: 0;
+	border-left: 0;
+}
+
+/* Heading with a rule under it, as on a classic shop mega menu */
+
+.mmf__row--auto .mmf__heading {
+	display: flex;
+	align-items: center;
+	justify-content: var(--mmf-h-justify, flex-start);
+	gap: var(--mmf-icon-gap, 10px);
+	padding-bottom: var(--mmf-h-pb, 10px);
+	margin-bottom: var(--mmf-h-mb, 12px);
+}
+
+.mmf__row--auto .mmf__auto-media {
+	float: none;
+}
+
+@media (max-width: 1024px) {
+	.mmf__row--auto {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+.mmf__list--media .mmf__list-link {
+	align-items: center;
+}
+
+.mmf__list--media .mmf__list-media {
+	flex: none;
+}
+
+/* Text wrapper inside a panel link — needed so a label and its description
+   stack instead of sitting side by side. */
+
+.mmf__list-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	gap: 2px;
+}
+
+.mmf__label {
+	display: inline;
+}
+
+.mmf__list-link .mmf__label {
+	overflow-wrap: anywhere;
+}
+
+/* Grid is the default panel behaviour; the class exists so it can be targeted
+   and overridden by a theme. */
+
+.mmf__panel--layout-grid .mmf__row {
+	align-items: start;
+}
+
+/* Centring a column also has to centre the flex children inside its links,
+   otherwise the text block stays left while the box is centred. */
+
+[style*="--mmf-panel-ta:center"] .mmf__list-text,
+.mmf__panel[data-align="center"] .mmf__list-text {
+	align-items: center;
+}
+
+/* ==========================================================================
+   Top bar that does not fit
+   ========================================================================== */
+
+/* With many top-level items on a narrow desktop the bar used to overflow
+   invisibly. Choose how it behaves: wrap onto a second line, or scroll
+   sideways like a mobile tab strip. */
+
+.mmf--bar-wrap .mmf__bar {
+	flex-wrap: wrap;
+}
+
+.mmf--bar-scroll .mmf__bar {
+	flex-wrap: nowrap;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+	-ms-overflow-style: none;
+	scroll-snap-type: x proximity;
+}
+
+.mmf--bar-scroll .mmf__bar::-webkit-scrollbar {
+	display: none;
+}
+
+.mmf--bar-scroll .mmf__item {
+	scroll-snap-align: start;
+}
+
+/* A soft fade at the right edge hints that there is more to scroll to. */
+
+.mmf--bar-scroll .mmf__viewport {
+	position: relative;
+}
+
+.mmf--bar-scroll .mmf__viewport::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	width: 40px;
+	pointer-events: none;
+	background: linear-gradient(to right, transparent, var(--mmf-bar-bg, #fff));
+	opacity: var(--mmf-bar-fade, 1);
+}
+
+/* Panels that scroll get a little breathing room at the bottom so the last
+   row is never flush against the edge. */
+
+.mmf__panel {
+	scroll-padding-bottom: 16px;
+}
+
+.mmf__panel-inner {
+	padding-bottom: 2px;
+}
+
+/* A visible focus ring is required for keyboard users; some themes remove it
+   globally, so it is restated here at higher specificity. */
+
+.mmf a:focus-visible,
+.mmf button:focus-visible,
+.mmf .mmf__heading:focus-visible {
+	outline: var(--mmf-focus-width, 2px) solid var(--mmf-focus-color, currentColor);
+	outline-offset: 2px;
+}
+
+/* The drawer takes focus when it opens so screen readers announce it, and it
+   is reachable only that way — tabindex is -1, so Tab never lands here. A ring
+   around the whole panel would be noise, and the ring users actually need is
+   the one on the links inside, which is untouched. */
+.mmf__viewport:focus,
+.mmf__viewport:focus-visible {
+	outline: none;
+}
+
+/* A mouse click must never draw the ring. Some themes force :focus styling on
+   buttons, which turned a round toggle into a heavy black circle the moment
+   it was tapped. */
+.mmf a:focus:not(:focus-visible),
+.mmf button:focus:not(:focus-visible) {
+	outline: none;
+	box-shadow: none;
+}
+
+/* Touch targets below 44px are hard to hit accurately. */
+
+@media (pointer: coarse) {
+	.mmf__link,
+	.mmf__list-link,
+	.mmf__toggle {
+		min-height: 44px;
+	}
+
+	.mmf__toggle {
+		min-width: 44px;
+	}
+}
+
+/* ==========================================================================
+   Overflow safety
+   ==========================================================================
+   A menu that widens the page produces a horizontal scrollbar on every screen,
+   which is one of the most common complaints about mega menus. These rules
+   make that impossible regardless of configuration. */
+
+.mmf,
+.mmf__viewport,
+.mmf__panel,
+.mmf__sub {
+	max-width: 100vw;
+	box-sizing: border-box;
+}
+
+.mmf__panel,
+.mmf__sub {
+	overflow-x: hidden;
+}
+
+/* Long category names must wrap rather than push the column wider. */
+
+.mmf__list-link,
+.mmf__heading,
+.mmf__section {
+	overflow-wrap: anywhere;
+}
+
+/* Images can never exceed their column. */
+
+.mmf__panel img {
+	max-width: 100%;
+	height: auto;
+}
+
+/* The sticky bar creates its own stacking context, which would otherwise trap
+   panels beneath a theme element with a higher z-index. Raising the bar raises
+   everything inside it with it. */
+
+.mmf--sticky .mmf__panel,
+.mmf--sticky .mmf__sub {
+	z-index: var(--mmf-z-panel, 100);
+}
+
+/* ==========================================================================
+   Mobile: opening effects, timing, and drill-down navigation
+   ========================================================================== */
+
+/* ------------------------------------------------- the one transform rule */
+
+/* Closed and open. Every opening effect below feeds these two rules through
+   --mmf-drawer-hidden and --mmf-drawer-fade; none of them writes `transform`
+   on the viewport itself. That is the whole point: with one author there is
+   no specificity race to lose. */
+
+.mmf.is-mobile .mmf__viewport {
+	transform: var(--mmf-drawer-hidden);
+	opacity: var(--mmf-drawer-fade, 1);
+	pointer-events: none;
+	transition:
+		transform var(--mmf-drawer-duration, 260ms) var(--mmf-drawer-ease, cubic-bezier(0.32, 0.72, 0, 1)),
+		opacity var(--mmf-drawer-duration, 260ms) var(--mmf-drawer-ease, ease);
+}
+
+/* A closed drawer is out of the layout entirely.
+   
+   Parked, it sits one screen to the right — fixed, transformed, invisible and
+   apparently free. It is not: measured on a live shop at 614px, the page
+   reported 873px of width, and a visitor could drag a quarter of a screen into
+   nothing. Hiding the menu removed it; putting it back brought it straight
+   home. Clipping the drawer did not help, because what the browser counts is
+   the laid-out box, not the painted one.
+   
+   So while it is shut it is not laid out at all. The class is taken off a
+   frame before opening, so the slide still animates from off-screen. */
+.mmf.is-mobile.is-drawer-parked .mmf__viewport,
+.mmf.is-mobile.is-drawer-parked .mmf__overlay {
+	display: none !important;
+}
+
+.mmf.is-mobile.is-drawer-open .mmf__viewport {
+	transform: none;
+	opacity: 1;
+	pointer-events: auto;
+}
+
+/* The overlay stays in the DOM and fades. It used to be display:none until
+   the click, which gave the browser no previous opacity to animate from — so
+   it snapped to full black while the drawer glided, and vanished instantly on
+   close. That mismatch is most of what reads as "not smooth". */
+
+.mmf.is-mobile .mmf__overlay {
+	transition:
+		opacity var(--mmf-drawer-duration, 260ms) var(--mmf-drawer-ease, ease),
+		visibility var(--mmf-drawer-duration, 260ms);
+}
+
+/* ---------------------------------------------------- the opening effects */
+
+/* slide — in from whichever edge the drawer is anchored to. The offset comes
+   from the position rules, so there is nothing to state here. */
+
+/* fade — no movement, just a dissolve */
+.mmf--mobileanim-fade.is-mobile .mmf__viewport {
+	--mmf-drawer-hidden: none;
+	--mmf-drawer-fade: 0;
+}
+
+/* scale — grows out of the corner it is anchored to */
+.mmf--mobileanim-scale.is-mobile .mmf__viewport {
+	--mmf-drawer-hidden: scale(0.94);
+	--mmf-drawer-fade: 0;
+	transform-origin: top right;
+}
+
+.mmf--mobileanim-scale.mmf--drawer-left.is-mobile .mmf__viewport {
+	transform-origin: top left;
+}
+
+.mmf--mobileanim-scale.mmf--drawer-bottom.is-mobile .mmf__viewport {
+	transform-origin: bottom center;
+}
+
+/* sheet — rises from the bottom, the way a native app sheet does. It is the
+   bottom edge plus rounded corners and a grab handle; the offset still comes
+   from the same variable. */
+.mmf--mobileanim-sheet.is-mobile .mmf__viewport {
+	--mmf-drawer-hidden: translateY(100%);
+	top: auto;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	width: auto;
+	max-width: none;
+	max-height: var(--mmf-drawer-h, 88vh);
+	border-radius: var(--mmf-drawer-radius, 20px) var(--mmf-drawer-radius, 20px) 0 0;
+}
+
+/* A grab handle makes a sheet read as draggable, which is what people expect */
+.mmf--mobileanim-sheet.is-mobile .mmf__drawer-head::before {
+	content: "";
+	position: absolute;
+	top: 8px;
+	left: 50%;
+	width: 40px;
+	height: 4px;
+	margin-left: -20px;
+	border-radius: 99px;
+	background: var(--mmf-border-color, rgba(22, 24, 29, 0.18));
+}
+
+.mmf--mobileanim-sheet.is-mobile .mmf__drawer-head {
+	position: relative;
+	padding-top: 24px;
+}
+
+/* There was a "push" effect here — a transition on a body class nothing ever
+   added, and no transform to go with it. It is not an accident that it was
+   never finished: pushing the page means transforming an ancestor of the
+   drawer, and a transformed ancestor becomes the containing block for the
+   fixed drawer inside it. That is the bug that once made the drawer 35px
+   tall. Push needs a wrapper element the plugin does not own, so the rule is
+   gone rather than sitting in the file looking implemented. */
+
+/* ------------------------------------------------ Drill-down navigation */
+
+/* Instead of expanding in place, each level slides in from the right and a
+   back button returns — the pattern most large shops use on a phone, because
+   an accordion of 150 categories becomes unusable very quickly. */
+
+.mmf--mobilenav-drill.is-mobile .mmf__bar {
+	position: relative;
+	overflow-x: hidden;
+}
+
+.mmf--mobilenav-drill.is-mobile .mmf__panel,
+.mmf--mobilenav-drill.is-mobile .mmf__sub {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	min-height: 100%;
+	display: block;
+	grid-template-rows: none;
+	padding: 0 var(--mmf-drawer-p, 20px);
+	background: var(--mmf-drawer-bg, var(--mmf-surface, #fff));
+	transform: translateX(100%);
+	visibility: hidden;
+	transition:
+		transform var(--mmf-drawer-duration, 260ms) var(--mmf-drawer-ease, cubic-bezier(0.32, 0.72, 0, 1)),
+		visibility var(--mmf-drawer-duration, 260ms);
+	z-index: 2;
+}
+
+.mmf--mobilenav-drill.is-mobile .mmf__item.is-open > .mmf__panel,
+.mmf--mobilenav-drill.is-mobile .mmf__item.is-open > .mmf__sub {
+	transform: none;
+	visibility: visible;
+}
+
+.mmf--mobilenav-drill.is-mobile .mmf__panel-inner {
+	padding: 0;
+}
+
+/* The whole row opens the next level, so the arrow is the affordance. */
+.mmf--mobilenav-drill.is-mobile .mmf__item--panel > .mmf__link,
+.mmf--mobilenav-drill.is-mobile .mmf__item--sub > .mmf__link {
+	pointer-events: none;
+}
+
+.mmf--mobilenav-drill.is-mobile .mmf__toggle {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: auto;
+	border-radius: 0;
+	justify-content: flex-end;
+	padding-right: 4px;
+	background: none;
+}
+
+.mmf--mobilenav-drill.is-mobile .mmf__item {
+	position: relative;
+}
+
+/* Back button, injected by the script at the top of each level. */
+
+/* ==========================================================================
+   Scroll affordance
+   ==========================================================================
+   A panel taller than the screen scrolls, but without a visible edge it just
+   looks as though categories are missing. The fade and arrow appear only when
+   there is more below, and clear once the end is reached. */
+
+.mmf__scroll-hint {
+	position: sticky;
+	bottom: 0;
+	left: 0;
+	height: 0;
+	pointer-events: none;
+	z-index: 3;
+}
+
+.mmf__scroll-hint::before {
+	content: "";
+	position: absolute;
+	left: calc(var(--mmf-panel-p, 28px) * -1);
+	right: calc(var(--mmf-panel-p, 28px) * -1);
+	/* Out into the padding, not just to the content box. A sticky element
+	   sticks to the bottom of the scrollport's content box, so a fade that
+	   stopped at 0 left the panel's whole bottom padding uncovered — a band of
+	   perfectly sharp thumbnails below the fade, which reads as a rendering
+	   fault rather than as "there is more below". The left and right edges
+	   already reach out this way; the bottom did not. */
+	bottom: calc(var(--mmf-panel-p, 28px) * -1);
+	height: calc(var(--mmf-scroll-fade, 64px) + var(--mmf-panel-p, 28px));
+	background: linear-gradient(
+		to bottom,
+		transparent,
+		var(--mmf-panel-bg, var(--mmf-surface, #fff)) 85%
+	);
+	opacity: 0;
+	transition: opacity var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+/* A small chevron so the fade reads as "scrollable", not as a shadow. */
+.mmf__scroll-hint::after {
+	content: "";
+	position: absolute;
+	left: 50%;
+	bottom: calc(10px - var(--mmf-panel-p, 28px) / 2);
+	width: 10px;
+	height: 10px;
+	margin-left: -5px;
+	border-right: 2px solid var(--mmf-muted, rgba(22, 24, 29, 0.45));
+	border-bottom: 2px solid var(--mmf-muted, rgba(22, 24, 29, 0.45));
+	transform: rotate(45deg);
+	opacity: 0;
+	transition: opacity var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+	animation: mmf-nudge 1.6s ease-in-out infinite;
+}
+
+.mmf__panel--more .mmf__scroll-hint::before,
+.mmf__panel--more .mmf__scroll-hint::after {
+	opacity: 1;
+}
+
+.mmf__panel--more.is-at-end .mmf__scroll-hint::before,
+.mmf__panel--more.is-at-end .mmf__scroll-hint::after {
+	opacity: 0;
+}
+
+@keyframes mmf-nudge {
+	0%, 100% { transform: rotate(45deg) translate(0, 0); }
+	50%      { transform: rotate(45deg) translate(2px, 2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.mmf__scroll-hint::after {
+		animation: none;
+	}
+}
+
+/* The mobile drawer has the same problem, and the same answer. */
+.mmf.is-mobile .mmf__scroll-hint {
+	display: none;
+}
+
+/* ==========================================================================
+   Panel sections
+   ==========================================================================
+   A panel can hold the generated categories and then further sections beneath
+   them, each with its own heading and its own row of columns. The panel
+   scrolls, so a section below the fold is reached the same way as any other
+   overflow. */
+
+.mmf__psection + .mmf__psection {
+	margin-top: var(--mmf-psection-gap, 40px);
+}
+
+.mmf__psection--divided {
+	padding-top: var(--mmf-psection-gap, 40px);
+	border-top: var(--mmf-psection-border, 1px solid var(--mmf-border-color, rgba(22, 24, 29, 0.1)));
+	margin-top: var(--mmf-psection-gap, 40px);
+}
+
+.mmf__psection-title {
+	display: block;
+	margin-bottom: var(--mmf-psection-title-mb, 20px);
+	font-family: var(--mmf-psection-ff, var(--mmf-font, inherit));
+	font-size: var(--mmf-psection-fs, 12px);
+	font-weight: var(--mmf-psection-fw, 600);
+	letter-spacing: var(--mmf-psection-ls, 0.08em);
+	text-transform: var(--mmf-psection-tt, uppercase);
+	color: var(--mmf-psection-c, var(--mmf-muted, inherit));
+}
+
+.mmf.is-mobile .mmf__psection + .mmf__psection {
+	margin-top: 20px;
+}
+
+.mmf.is-mobile .mmf__psection--divided {
+	padding-top: 16px;
+	margin-top: 16px;
+}
+
+/* An extra section is a wide-screen device. On a phone it either stacks into
+   a single column or stays out of the way entirely — a four-column row in a
+   drawer just buries the categories under it. */
+
+.mmf.is-mobile .mmf__psection--m-hidden {
+	display: none;
+}
+
+.mmf.is-mobile .mmf__psection--m-stack .mmf__row,
+.mmf.is-mobile .mmf__psection--m-stack .mmf__col {
+	display: block;
+	width: auto;
+	flex: none;
+}
+
+.mmf.is-mobile .mmf__psection--m-stack .mmf__col + .mmf__col {
+	margin-top: 14px;
+}
+
+.mmf.is-mobile .mmf__psection--m-stack .mmf__promo,
+.mmf.is-mobile .mmf__psection--m-stack .mmf__products {
+	max-width: none;
+}
+
+
+/* Nothing in the menu's own ancestry may create a containing block for the
+   drawer: transform, filter, backdrop-filter, perspective, contain and
+   will-change all do, and each of them silently breaks position:fixed. */
+
+.mmf,
+.mmf__viewport,
+.mmf__bar {
+	filter: none;
+	perspective: none;
+	will-change: auto;
+}
+
+.mmf.is-mobile .mmf__viewport {
+	contain: none;
+}
+
+
+/* ==========================================================================
+   Drawer header
+   ========================================================================== */
+
+.mmf__drawer-home {
+	display: inline-flex;
+	align-items: center;
+	min-width: 0;
+	text-decoration: none;
+	color: inherit;
+}
+
+.mmf__drawer-name {
+	font-size: var(--mmf-drawer-brand-fs, 16px);
+	font-weight: var(--mmf-drawer-brand-fw, 600);
+	letter-spacing: -0.01em;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mmf__drawer-logo {
+	display: block;
+	width: auto;
+	max-width: var(--mmf-drawer-logo-w, 150px);
+	max-height: var(--mmf-drawer-logo-h, 34px);
+	object-fit: contain;
+}
+
+/* With nothing in it the header should be a slim bar, not a tall empty band. */
+.mmf.is-mobile .mmf__drawer-brand:empty {
+	display: none;
+}
+
+.mmf.is-mobile .mmf__drawer-head:has(.mmf__drawer-brand:empty) {
+	padding-top: 12px;
+	padding-bottom: 12px;
+}
+
+/* ==========================================================================
+   Interactive states for the toggle controls
+   ==========================================================================
+   The hamburger changed colour when open and did nothing else — no hover, no
+   press. These are the states people expect from a button. */
+
+
+.mmf__burger:hover {
+	background: var(--mmf-burger-bg-hover, var(--mmf-burger-bg, none));
+	color: var(--mmf-burger-c-hover, var(--mmf-burger-c, currentColor));
+}
+
+/* -------------------------------------------------- Hamburger hover motion
+
+   Colour alone reads as a hyperlink, not as a control. These move the bars,
+   and only while the menu is shut: once it is open the bars belong to the
+   close shape, and a hover effect fighting that shape is what makes an icon
+   look broken. Each effect states only what it changes; the timing and easing
+   come from the same two variables the open animation uses. */
+
+.mmf--burgerhover-nudge .mmf__burger:hover:not([aria-expanded="true"]) .mmf__burger-inner,
+.mmf--burgerhover-nudge .mmf__burger:hover:not([aria-expanded="true"]) .mmf__burger-inner::after {
+	transform: translateX(15%);
+}
+
+.mmf--burgerhover-nudge .mmf__burger:hover:not([aria-expanded="true"]) .mmf__burger-inner::before {
+	transform: translateX(-15%);
+}
+
+/* The gap opens up — a small breath, like the icon is taking a step back. */
+.mmf--burgerhover-spread .mmf__burger:hover:not([aria-expanded="true"]) .mmf__burger-inner::before {
+	top: calc(var(--mmf-burger-gap, 7px) * -1.45);
+}
+
+.mmf--burgerhover-spread .mmf__burger:hover:not([aria-expanded="true"]) .mmf__burger-inner::after {
+	top: calc(var(--mmf-burger-gap, 7px) * 1.45);
+}
+
+/* The opposite: the bars close ranks, which reads as the icon arming itself
+   to become a cross. */
+.mmf--burgerhover-squeeze .mmf__burger:hover:not([aria-expanded="true"]) .mmf__burger-inner::before {
+	top: calc(var(--mmf-burger-gap, 7px) * -0.6);
+}
+
+.mmf--burgerhover-squeeze .mmf__burger:hover:not([aria-expanded="true"]) .mmf__burger-inner::after {
+	top: calc(var(--mmf-burger-gap, 7px) * 0.6);
+}
+
+/* Bars of different lengths — the "menu" look most shops use on hover. */
+.mmf--burgerhover-stagger .mmf__burger:not([aria-expanded="true"]) .mmf__burger-inner::before {
+	width: 100%;
+}
+
+.mmf--burgerhover-stagger .mmf__burger:not([aria-expanded="true"]) .mmf__burger-inner::after {
+	width: 100%;
+}
+
+.mmf--burgerhover-stagger .mmf__burger:hover:not([aria-expanded="true"]) .mmf__burger-inner::before {
+	width: 65%;
+}
+
+.mmf--burgerhover-stagger .mmf__burger:hover:not([aria-expanded="true"]) .mmf__burger-inner::after {
+	width: 80%;
+}
+
+/* A short tilt of the whole icon. */
+.mmf--burgerhover-tilt .mmf__burger:hover:not([aria-expanded="true"]) .mmf__burger-box {
+	transform: rotate(-8deg);
+}
+
+.mmf__burger-box {
+	transition: transform var(--mmf-burger-duration, var(--mmf-drawer-duration, 260ms))
+		var(--mmf-burger-ease, var(--mmf-drawer-ease, cubic-bezier(0.32, 0.72, 0, 1)));
+}
+
+/* The middle bar retracts and the outer two meet it. */
+.mmf--burgerhover-fold .mmf__burger:hover:not([aria-expanded="true"]) .mmf__burger-inner {
+	width: 45%;
+}
+
+/* Someone who has asked their system to stop animating things means it. */
+@media (prefers-reduced-motion: reduce) {
+	.mmf__burger:hover .mmf__burger-inner,
+	.mmf__burger:hover .mmf__burger-inner::before,
+	.mmf__burger:hover .mmf__burger-inner::after,
+	.mmf__burger:hover .mmf__burger-box {
+		transform: none;
+	}
+}
+
+/* A small dip on press is the cheapest way to make a control feel physical. */
+.mmf__burger:active {
+	transform: scale(var(--mmf-burger-press, 0.92));
+}
+
+.mmf__burger[aria-expanded="true"] {
+	background: var(--mmf-burger-bg-open, var(--mmf-burger-bg, none));
+}
+
+/* Optional ring that grows behind the icon on hover. */
+.mmf__burger--halo::before {
+	content: "";
+	position: absolute;
+	inset: 50% 50%;
+	border-radius: 50%;
+	background: var(--mmf-burger-halo, rgba(22, 24, 29, 0.07));
+	transition: inset var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+.mmf__burger--halo:hover::before,
+.mmf__burger--halo[aria-expanded="true"]::before {
+	inset: 0;
+}
+
+/* --------------------------------------------------------- Close button */
+
+
+.mmf__close:active {
+	transform: scale(0.92);
+}
+
+.mmf__close--square {
+	border-radius: var(--mmf-close-radius, 10px);
+}
+
+.mmf__close--plain {
+	background: none;
+}
+
+.mmf__close--plain:hover {
+	background: var(--mmf-close-bg-hover, rgba(22, 24, 29, 0.08));
+}
+
+.mmf__close--outline {
+	background: none;
+	border: 1px solid var(--mmf-border-color, rgba(22, 24, 29, 0.16));
+}
+
+.mmf__close--outline:hover {
+	background: var(--mmf-close-bg-hover, rgba(22, 24, 29, 0.06));
+	border-color: currentColor;
+}
+
+.mmf__close--rotate:hover span:first-child {
+	transform: rotate(135deg);
+}
+
+.mmf__close--rotate:hover span:last-child {
+	transform: rotate(45deg);
+}
+
+.mmf__close span {
+	transition: transform var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+/* ------------------------------------------------- Accordion indicators */
+
+
+.mmf.is-mobile .mmf__toggle:active {
+	transform: scale(0.9);
+}
+
+/* plus / minus */
+.mmf--toggle-plus.is-mobile .mmf__toggle .mmf__caret {
+	position: relative;
+	width: 14px;
+	height: 14px;
+	border: 0;
+	transform: none;
+}
+
+.mmf--toggle-plus.is-mobile .mmf__toggle .mmf__caret::before,
+.mmf--toggle-plus.is-mobile .mmf__toggle .mmf__caret::after {
+	content: "";
+	position: absolute;
+	inset: 50% 0;
+	height: 2px;
+	background: currentColor;
+	border-radius: 2px;
+	transform: translateY(-50%);
+	transition: transform var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+.mmf--toggle-plus.is-mobile .mmf__toggle .mmf__caret::after {
+	transform: translateY(-50%) rotate(90deg);
+}
+
+.mmf--toggle-plus.is-mobile .mmf__toggle[aria-expanded="true"] .mmf__caret::after {
+	transform: translateY(-50%) rotate(0deg);
+}
+
+/* filled circle behind the indicator */
+.mmf--toggle-circle.is-mobile .mmf__toggle {
+	background: var(--mmf-toggle-bg, rgba(22, 24, 29, 0.05));
+}
+
+.mmf--toggle-circle.is-mobile .mmf__toggle[aria-expanded="true"] {
+	background: var(--mmf-toggle-bg-open, var(--mmf-accent, rgba(22, 24, 29, 0.12)));
+	color: var(--mmf-toggle-c-open, inherit);
+}
+
+/* square instead of round */
+.mmf--toggle-square.is-mobile .mmf__toggle {
+	border-radius: var(--mmf-toggle-radius, 8px);
+	background: var(--mmf-toggle-bg, rgba(22, 24, 29, 0.05));
+}
+
+/* No disc behind the arrow. This is the default: a grey circle around every
+   row read as heavy and arbitrary next to plain text. */
+.mmf--toggle-bare.is-mobile .mmf__toggle,
+.mmf--toggle-bare.is-mobile .mmf__toggle:hover,
+.mmf--toggle-bare.is-mobile .mmf__toggle[aria-expanded="true"] {
+	background: none;
+}
+
+.mmf--toggle-bare.is-mobile .mmf__toggle {
+	width: 40px;
+	color: var(--mmf-toggle-c, var(--mmf-muted, inherit));
+	transition: color var(--mmf-duration, 240ms) var(--mmf-ease, ease),
+		transform var(--mmf-duration, 240ms) var(--mmf-ease, ease);
+}
+
+.mmf--toggle-bare.is-mobile .mmf__toggle:hover {
+	color: var(--mmf-color, inherit);
+}
+
+/* The arrow turns instead of gaining a background. */
+.mmf--toggle-bare.is-mobile .mmf__toggle[aria-expanded="true"] {
+	transform: rotate(180deg);
+}
+
+.mmf--toggle-bare.is-mobile .mmf__toggle[aria-expanded="true"] .mmf__caret {
+	transform: none;
+}
+
+/* The whole row is the target, so it needs to look pressable. */
+.mmf.is-mobile .mmf__item--panel > .mmf__link,
+.mmf.is-mobile .mmf__item--sub > .mmf__link {
+	cursor: pointer;
+}
+
+.mmf.is-mobile .mmf__item--panel:active > .mmf__link,
+.mmf.is-mobile .mmf__item--sub:active > .mmf__link {
+	opacity: 0.55;
+}
+
+/* ==========================================================================
+   Control reset
+   ==========================================================================
+   The menu's own buttons are not the theme's buttons. Page builders style
+   every <button> on the site — Breakdance sets a border width on all of them —
+   and that produced a heavy ring around the round toggle. These controls are
+   ours, so the reset is deliberate and uses !important: a theme rule has no
+   business shaping them, and many themes use !important themselves. */
+
+.mmf .mmf__burger,
+.mmf .mmf__close,
+.mmf .mmf__toggle {
+	box-sizing: border-box !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	text-transform: none !important;
+	letter-spacing: normal !important;
+	font: inherit !important;
+	line-height: 1 !important;
+	text-decoration: none !important;
+	min-width: 0;
+	min-height: 0;
+}
+
+/* Hover and press must not reintroduce it either. */
+.mmf .mmf__burger:hover,
+.mmf .mmf__burger:focus,
+.mmf .mmf__burger:active,
+.mmf .mmf__close:hover,
+.mmf .mmf__close:focus,
+.mmf .mmf__close:active,
+.mmf .mmf__toggle:hover,
+.mmf .mmf__toggle:focus,
+.mmf .mmf__toggle:active {
+	border: 0 !important;
+	box-shadow: none !important;
+	transform: none;
+}
+
+.mmf .mmf__burger:active {
+	transform: scale(var(--mmf-burger-press, 0.92));
+}
+
+.mmf .mmf__close:active,
+.mmf.is-mobile .mmf__toggle:active {
+	transform: scale(0.92);
+}
+
+/* The one variant that genuinely wants a border asks for it explicitly. */
+.mmf .mmf__close--outline {
+	border: 1px solid var(--mmf-border-color, rgba(22, 24, 29, 0.16)) !important;
+}
+
+.mmf .mmf__close--outline:hover {
+	border-color: currentColor !important;
+}
+
+/* Keyboard focus still has to be visible, so it is restored after the reset. */
+.mmf .mmf__burger:focus-visible,
+.mmf .mmf__close:focus-visible,
+.mmf .mmf__toggle:focus-visible {
+	outline: var(--mmf-focus-width, 2px) solid var(--mmf-focus-color, currentColor) !important;
+	outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Hybrid mobile navigation
+   ==========================================================================
+   The pattern large shops converge on: the first tap moves to a screen for
+   that department; everything inside it opens in place. A back link and the
+   department name sit at the top so you always know where you are. */
+
+.mmf--mobilenav-hybrid.is-mobile .mmf__bar {
+	position: relative;
+	overflow-x: hidden;
+}
+
+/* Level one slides away; the level below slides in over it. */
+.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill > .mmf__panel,
+.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill > .mmf__sub {
+	position: absolute;
+	inset: 0;
+	height: 100%;
+	display: block;
+	grid-template-rows: none;
+	padding: 0 var(--mmf-drawer-p, 20px);
+	background: var(--mmf-drawer-bg, var(--mmf-surface, #fff));
+	transform: translateX(100%);
+	visibility: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	transition:
+		transform var(--mmf-drawer-duration, 260ms) var(--mmf-drawer-ease, cubic-bezier(0.32, 0.72, 0, 1)),
+		visibility var(--mmf-drawer-duration, 260ms);
+	z-index: 2;
+}
+
+.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill.is-open > .mmf__panel,
+.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill.is-open > .mmf__sub {
+	transform: none;
+	visibility: visible;
+}
+
+.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill > .mmf__panel .mmf__panel-inner {
+	padding: 0;
+}
+
+/* Level one: uppercase, compact, arrow pointing onward. */
+.mmf--mobilenav-hybrid.is-mobile .mmf__bar > .mmf__item > .mmf__link {
+	font-size: var(--mmf-drawer-l1-fs, 13px);
+	font-weight: var(--mmf-drawer-l1-fw, 700);
+	letter-spacing: var(--mmf-drawer-l1-ls, 0.04em);
+	text-transform: var(--mmf-drawer-l1-tt, uppercase);
+	padding: var(--mmf-drawer-l1-py, 13px) 2px;
+}
+
+/* A chevron is two borders already turned 45 degrees to point down. Replacing
+   that with a flat -90 left an unrotated corner on screen instead of an
+   arrow, so each shape gets the rotation that actually points it right. */
+.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill > .mmf__toggle .mmf__caret--chevron,
+.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill.is-open > .mmf__toggle .mmf__caret--chevron,
+.mmf--mobilenav-drill.is-mobile .mmf__item--drill > .mmf__toggle .mmf__caret--chevron {
+	transform: rotate(-45deg) translate(-15%, -15%);
+}
+
+.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill > .mmf__toggle .mmf__caret--chevron-wide,
+.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill > .mmf__toggle .mmf__caret--caret,
+.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill > .mmf__toggle .mmf__caret--arrow,
+.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill > .mmf__toggle .mmf__caret--circle,
+.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill > .mmf__toggle .mmf__caret--circle-solid {
+	transform: rotate(-90deg);
+}
+
+/* Plus/minus has no direction, so it stays as it is. */
+.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill > .mmf__toggle .mmf__caret--plus {
+	transform: none;
+}
+
+/* The bare toggle turns the whole button when a level opens in place; a level
+   that drills does not turn, because it slides away instead. */
+.mmf--toggle-bare.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill > .mmf__toggle[aria-expanded="true"] {
+	transform: none;
+}
+
+/* Back link and department name. */
+.mmf__drill-back,
+.mmf__drill-title {
+	display: none;
+}
+
+.mmf.is-mobile .mmf__drill-back {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	padding: 14px 2px;
+	background: none;
+	border: 0;
+	font: inherit;
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--mmf-drill-back-c, var(--mmf-accent, inherit));
+	cursor: pointer;
+	text-align: left;
+}
+
+.mmf__drill-back::before {
+	content: "";
+	width: 8px;
+	height: 8px;
+	border-left: 2px solid currentColor;
+	border-bottom: 2px solid currentColor;
+	transform: rotate(45deg);
+	flex: none;
+}
+
+.mmf.is-mobile .mmf__drill-title {
+	display: block;
+	padding: 4px 2px 14px;
+	font-size: var(--mmf-drill-title-fs, 15px);
+	font-weight: var(--mmf-drill-title-fw, 700);
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
+	color: var(--mmf-drill-title-c, var(--mmf-color, inherit));
+	border-bottom: var(--mmf-drawer-divider, 1px solid var(--mmf-border-color, rgba(22, 24, 29, 0.08)));
+}
+
+/* Level two inside a department: thumbnail, label, arrow that opens in place. */
+.mmf--mobilenav-hybrid.is-mobile .mmf__col {
+	border-bottom: var(--mmf-drawer-divider, 1px solid var(--mmf-border-color, rgba(22, 24, 29, 0.08)));
+	padding: 0;
+}
+
+.mmf--mobilenav-hybrid.is-mobile .mmf__col:last-child {
+	border-bottom: 0;
+}
+
+.mmf--mobilenav-hybrid.is-mobile .mmf__heading {
+	margin: 0;
+	padding: 13px 2px;
+	border: 0;
+	font-size: var(--mmf-drawer-l2-fs, 13px);
+	font-weight: var(--mmf-drawer-l2-fw, 700);
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
+	color: var(--mmf-color, inherit);
+}
+
+/* Level three: plain links, quieter, no chrome. */
+.mmf--mobilenav-hybrid.is-mobile .mmf__list-link {
+	padding: 10px 2px;
+	font-size: var(--mmf-drawer-l3-fs, 15px);
+	font-weight: 400;
+	text-transform: none;
+	letter-spacing: normal;
+}
+
+.mmf--mobilenav-hybrid.is-mobile .mmf__list-item {
+	border: 0;
+}
+
+.mmf--mobilenav-hybrid.is-mobile .mmf__view-all {
+	color: var(--mmf-muted, inherit);
+	font-size: 13px;
+}
+
+/* While a department screen is open it owns the scrolling. Two nested scroll
+   areas competing is why the drawer felt stuck. */
+
+.mmf--mobilenav-hybrid.is-mobile .mmf__bar:has(.mmf__item--drill.is-open) {
+	overflow: hidden;
+}
+
+/* Momentum scrolling, and room past the last row so it is never flush against
+   the bottom edge of the phone. */
+
+.mmf.is-mobile .mmf__bar,
+.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill > .mmf__panel,
+.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill > .mmf__sub {
+	-webkit-overflow-scrolling: touch;
+	scroll-padding-bottom: 24px;
+}
+
+.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill > .mmf__panel::after,
+.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill > .mmf__sub::after {
+	content: "";
+	display: block;
+	height: var(--mmf-drawer-tail, 32px);
+}
+
+/* A row must never swallow the swipe that was meant to scroll the list. */
+
+.mmf.is-mobile .mmf__link,
+.mmf.is-mobile .mmf__list-link,
+.mmf.is-mobile .mmf__toggle {
+	touch-action: manipulation;
+}
+
+/* A category with no picture still reserves the space, so every label in a
+   list starts on the same vertical line. Without this the list reads as
+   ragged wherever a thumbnail happens to be missing. */
+
+/* The placeholder must be exactly the size of a real thumbnail, so it has to
+   read the same variables. It used names that did not exist, fell back to
+   40px against the images' 32px, and pushed those labels further right than
+   the ones that had a picture. */
+.mmf__list-media--empty {
+	flex: none;
+	width: var(--mmf-img-w, 40px);
+	height: var(--mmf-img-h, var(--mmf-img-w, 40px));
+	border-radius: var(--mmf-img-radius, 6px);
+	background: var(--mmf-list-media-empty, transparent);
+}
+
+/* Optional: a faint tile instead of blank space, for shops where most
+   categories do have an image and the gaps look like mistakes. */
+
+.mmf--placeholder-tile .mmf__list-media--empty {
+	background: var(--mmf-list-media-empty, rgba(26, 29, 33, 0.05));
+}
+
+/* The drawer is a single column. Multicolumn packing is a wide-screen idea;
+   applied in a 767px drawer it produced four squeezed columns with words
+   breaking mid-syllable. */
+
+/* The drawer is a single column. Multicolumn packing is a wide-screen idea;
+   in a 767px drawer it produced four squeezed columns with words breaking
+   mid-syllable. This is the only rule that governs it. */
+.mmf.is-mobile .mmf__row--auto {
+	display: block;
+	columns: auto;
+	column-count: 1;
+	column-gap: 0;
+}
+
+.mmf.is-mobile .mmf__row--auto > .mmf__col {
+	display: block;
+	width: auto;
+	margin-bottom: 0;
+}
+
+/* Long category names wrap on whole words, never mid-word. */
+
+.mmf__list-link,
+.mmf__heading,
+.mmf__section,
+.mmf__label {
+	overflow-wrap: break-word;
+	word-break: normal;
+	hyphens: none;
+}
+
+/* A heading with nothing under it should not carry the spacing of a full
+   column, or an empty category leaves a hole the width of a real one. */
+
+.mmf__col:has(> .mmf__heading:only-child),
+.mmf__col:has(> .mmf__section:only-child) {
+	margin-bottom: var(--mmf-row-gap-empty, 18px);
+}
+
+/* ===========================================================================
+   Nothing in the menu takes its colour from the theme by accident
+   ===========================================================================
+
+   Inheriting the theme's styling is a legitimate choice — it is what an empty
+   colour field means, and it is why every value below falls back to `inherit`.
+   What is not a choice is an element the menu never coloured at all: a theme
+   rule for `a` then lands on it, the person sets a colour in the design panel,
+   nothing changes, and there is nowhere to look. That is how a black top-level
+   colour stayed orange on a live shop.
+
+   These five carried no colour of their own. Empty still inherits; set now
+   wins. */
+
+.mmf .mmf__link-text {
+	color: inherit;
+}
+
+.mmf .mmf__drawer-logo,
+.mmf .mmf__drawer-name {
+	color: var(--mmf-drawer-c, var(--mmf-color, inherit));
+	text-decoration: none;
+}
+
+.mmf .mmf__sec-link {
+	color: var(--mmf-sec-c, var(--mmf-color, inherit));
+}
+
+.mmf .mmf__auto-media {
+	color: inherit;
+}
+
+/* ===========================================================================
+   Panels where the shop said where things go
+   ===========================================================================
+
+   A flowing panel balances its groups across whatever columns fit. That is
+   right until someone decides a particular group belongs in column three —
+   from that moment the browser must stop rearranging, or the choice is not a
+   choice. So a pinned row is a real grid: one element per column, groups
+   stacked inside it in the order they were given.
+
+   It still adapts. auto-fit drops to fewer columns as the panel narrows and
+   the groups reflow in order, which is what matters once the columns are gone
+   — on a phone the drawer is a list, and the order is the design. */
+
+.mmf__panel--layout-columns .mmf__row--placed,
+.mmf__row--placed {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(var(--mmf-col-min, 220px), 1fr));
+	align-items: start;
+	gap: var(--mmf-row-gap, 24px) var(--mmf-col-gap, 32px);
+	columns: auto;
+}
+
+.mmf__row--placed > .mmf__place {
+	display: flex;
+	flex-direction: column;
+	gap: var(--mmf-row-gap, 24px);
+	min-width: 0;
+}
+
+.mmf__row--placed .mmf__col {
+	margin: 0;
+	width: auto;
+}
+
+/* Collapsed, the menu is as wide as its hamburger and no wider.
+   
+   It used to claim full width so that it could measure itself. That is what
+   pushed it past the screen in a header that already held a logo and a search
+   box, and clamping it back moved the hamburger away from where the shortcode
+   was placed. The width is now measured from an ancestor instead, so the menu
+   can take the space it actually needs and sit where it was put. */
+.mmf.is-mobile {
+	width: auto;
+	max-width: 100%;
+	flex: 0 0 auto;
+
+	/* And no bleed. The full-bleed bar pulls itself left with
+	   margin-left: calc(50% - 50vw), which is computed from the element's own
+	   width — correct when that width is the whole container, nonsense when it
+	   is a hamburger. Half of 44px minus half the viewport dragged the button
+	   right across the shop's logo. */
+	margin-left: 0;
+	margin-right: 0;
+
+	/* At least as wide as what it holds. Shrink-to-fit still yields to a
+	   narrow slot, and the theme's column here is narrower than the button:
+	   the bars are drawn at 100% of a 22px box, so a squeezed box gave three
+	   short dashes instead of a hamburger. */
+	min-width: max-content;
+
+	/* Inline, so the theme's own alignment applies to it.
+	   
+	   As a block-level flex box the menu filled its column and the button sat
+	   at the start of it, which put it 79 pixels left of centre in a column
+	   the shop had set to centre. text-align does not reach a flex item, and
+	   a block box is not centred by it either. Inline-flex is: it shrinks to
+	   the button and is positioned by whatever the theme uses — text-align,
+	   align-items, or margin auto. */
+	display: inline-flex;
+	align-items: center;
+	vertical-align: middle;
+}
+
+/* And the button itself never yields. */
+.mmf.is-mobile .mmf__burger {
+	flex: 0 0 auto;
+}
+
+.mmf.is-mobile .mmf__burger-box {
+	min-width: var(--mmf-burger-size, 22px);
+	flex: 0 0 auto;
+}
+
+/* A menu item styled in the bar keeps that emphasis in the drawer.
+   
+   The drawer resets every link's background so that a shop's bar styling does
+   not become a stripe across the phone. That is the right default — and it
+   also meant a deliberately marked item, a yellow VERKAUF box against six
+   plain ones, quietly lost its mark on the device where an offer matters most.
+   
+   So the item's own colours come through, drawn as a box rather than a full
+   bleed: it keeps its radius, gains the room its padding asks for, and is
+   inset from the drawer's edges so it reads as a button and not as a band.
+   Items with no styling of their own are untouched — the variables are unset,
+   so each falls back to exactly what it did before. */
+.mmf.is-mobile .mmf__bar > .mmf__item > .mmf__link {
+	background: var(--mmf-top-bg, none);
+	color: var(--mmf-top-c, inherit);
+	border-radius: var(--mmf-top-radius, 0);
+	padding-left: var(--mmf-top-px, 2px);
+	padding-right: var(--mmf-top-px, 2px);
+}
+
+/* The row's own click target sits beside the label, so the box stops short of
+   the arrow rather than running under it. */
+.mmf.is-mobile .mmf__bar > .mmf__item > .mmf__link {
+	background-clip: padding-box;
+}
+
+/* A short screen gives the menu priority over what sits under it.
+   
+   A phone held sideways is about 390 pixels tall. The foot of the drawer does
+   not care: two stacked buttons at their comfortable size take 155 of those
+   pixels — two fifths of the screen — and the menu they belong to is squeezed
+   into what is left. Measured on a live shop, a visitor turning the phone saw
+   the logo, one menu item, and two large buttons.
+   
+   So below that height the buttons sit side by side and take the size they
+   need rather than the size they would like. They are still a comfortable
+   target: 40 pixels is above the 24 that WCAG asks for and close to the 44
+   Apple recommends. */
+
+
+/* A drill panel owns the drawer while it is open.
+   
+   The drawer scrolls as one thing so the buttons at its foot travel with the
+   menu. A drill panel is absolutely positioned over that content, so the foot
+   sat below it: the panel was cut at the bottom of the screen and the buttons
+   floated underneath, and scrolling moved the buttons rather than the panel.
+   
+   While a panel is open the foot belongs to a level the visitor has left. */
+.mmf.is-mobile:has(.mmf__item--drill.is-open) .mmf__drawer-foot {
+	display: none;
+}
+
+.mmf.is-mobile:has(.mmf__item--drill.is-open) .mmf__viewport {
+	overflow: hidden;
+}
+
+/* The buttons read as part of the menu, not as a pair of floating pills —
+   unless the shop says otherwise. Full width is the default because that is
+   what makes them look like menu rows rather than something dropped in; set
+   Width in the drawer to "fit the text" for the other reading. */
+.mmf.is-mobile .mmf__drawer-foot .mmf__blk,
+.mmf.is-mobile .mmf__drawer-foot .mmf__button {
+	width: var(--mmf-btn-w, 100%);
+}
+
+.mmf.is-mobile .mmf__drawer-foot .mmf__button {
+	justify-content: center;
+	min-height: 44px;
+}
+
+/* A drill panel measures itself against the drawer, not against its own row.
+   
+   The panel is positioned with inset: 0, which resolves against the nearest
+   positioned ancestor — and that was the menu row it belongs to, fifty pixels
+   tall. The panel therefore had a height of fifty pixels with its content
+   spilling out of it, which is why the list stopped part way down and the
+   space below stood empty where the foot used to be.
+   
+   The row gives up its positioning while the panel is open, so the drawer
+   becomes the ancestor that counts. */
+.mmf--mobilenav-hybrid.is-mobile .mmf__item--drill,
+.mmf--mobilenav-hybrid.is-mobile .mmf__bar {
+	position: static;
+}
+
+
+/* A hamburger the drawer leaves uncovered sits above the veil — and above its
+   blur — as the button that closes the drawer. The script adds this only when
+   the drawer's box does not cover it, and takes it back if the theme's
+   layering defeats it. */
+.mmf.is-burger-lifted .mmf__burger {
+	position: relative;
+	z-index: calc(var(--mmf-z-drawer, 10000) + 1);
+}
+
+
+/* ------------------------------------------------------ Hamburger shapes
+   What the icon looks like at rest. Every rule is scoped to the closed
+   button, so an open one falls back to three plain bars and each animation —
+   which is written for three bars — turns any shape into its cross. Widths of
+   the outer bars are relative to the middle one, which is their parent. */
+
+.mmf__burger--shape-two:not([aria-expanded="true"]) .mmf__burger-inner {
+	background: transparent;
+}
+
+.mmf__burger--shape-two:not([aria-expanded="true"]) .mmf__burger-inner::before {
+	top: calc(var(--mmf-burger-gap, 7px) * -0.5);
+}
+
+.mmf__burger--shape-two:not([aria-expanded="true"]) .mmf__burger-inner::after {
+	top: calc(var(--mmf-burger-gap, 7px) * 0.5);
+}
+
+/* A staircase: full, three quarters, half. */
+.mmf__burger--shape-steps:not([aria-expanded="true"]) .mmf__burger-inner {
+	width: 75%;
+}
+
+.mmf__burger--shape-steps:not([aria-expanded="true"]) .mmf__burger-inner::before {
+	width: 133.334%;
+}
+
+.mmf__burger--shape-steps:not([aria-expanded="true"]) .mmf__burger-inner::after {
+	width: 66.667%;
+}
+
+/* The middle bar shorter and centred. */
+.mmf__burger--shape-short-middle:not([aria-expanded="true"]) .mmf__burger-inner {
+	left: 20%;
+	width: 60%;
+}
+
+.mmf__burger--shape-short-middle:not([aria-expanded="true"]) .mmf__burger-inner::before,
+.mmf__burger--shape-short-middle:not([aria-expanded="true"]) .mmf__burger-inner::after {
+	left: -33.334%;
+	width: 166.667%;
+}
+
+/* Three dots, stacked — and in a row. The dots grow out into bars as the
+   menu opens. */
+.mmf__burger--shape-dots:not([aria-expanded="true"]) .mmf__burger-inner,
+.mmf__burger--shape-dots-row:not([aria-expanded="true"]) .mmf__burger-inner {
+	left: calc(50% - var(--mmf-burger-dot, 5px) / 2);
+	width: var(--mmf-burger-dot, 5px);
+	height: var(--mmf-burger-dot, 5px);
+	margin-top: calc(var(--mmf-burger-dot, 5px) / -2);
+	border-radius: 50%;
+}
+
+.mmf__burger--shape-dots:not([aria-expanded="true"]) .mmf__burger-inner::before,
+.mmf__burger--shape-dots:not([aria-expanded="true"]) .mmf__burger-inner::after,
+.mmf__burger--shape-dots-row:not([aria-expanded="true"]) .mmf__burger-inner::before,
+.mmf__burger--shape-dots-row:not([aria-expanded="true"]) .mmf__burger-inner::after {
+	height: var(--mmf-burger-dot, 5px);
+	border-radius: 50%;
+}
+
+.mmf__burger--shape-dots-row:not([aria-expanded="true"]) .mmf__burger-inner::before {
+	top: 0;
+	left: calc(var(--mmf-burger-gap, 7px) * -1);
+}
+
+.mmf__burger--shape-dots-row:not([aria-expanded="true"]) .mmf__burger-inner::after {
+	top: 0;
+	left: var(--mmf-burger-gap, 7px);
+}
+
+/* Bars with a word beside them. */
+.mmf__burger-label {
+	display: none;
+}
+
+.mmf__burger--shape-label {
+	align-items: center;
+}
+
+.mmf__burger--shape-label .mmf__burger-label {
+	display: inline-block;
+	margin-left: var(--mmf-burger-label-gap, 8px);
+	font-size: var(--mmf-burger-label-size, 13px);
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+
+/* ---------------------------------------------------------- Pro drawer
+   The motion curve is used both ways by default, which suits something that
+   moves between two places on screen and not something that arrives: a curve
+   that is gentle at both ends barely moves for the first tenth of a second
+   after the tap, and a menu that does not answer at once feels slow however
+   smooth it is. So:
+
+   - in, it starts fast and lands softly (a decelerating curve);
+   - out, it speeds up and leaves in three quarters of the time — the choice
+     has been made, and waiting reads as resistance;
+   - the items come up a few pixels and into view one after another, a beat
+     behind the drawer.
+
+   A transition runs with the timing of the state it is heading to, so the
+   open rule carries the way in and the closed rule the way out. The hamburger
+   keeps the motion curve; only the drawer and its veil change. */
+
+.mmf--drawer-pro.is-mobile .mmf__viewport,
+.mmf--drawer-pro.is-mobile .mmf__overlay {
+	transition:
+		transform calc(var(--mmf-drawer-duration, 260ms) * 0.75) cubic-bezier(0.4, 0, 1, 1),
+		opacity calc(var(--mmf-drawer-duration, 260ms) * 0.75) cubic-bezier(0.4, 0, 1, 1),
+		visibility 0s linear calc(var(--mmf-drawer-duration, 260ms) * 0.75);
+}
+
+.mmf--drawer-pro.is-mobile.is-drawer-open .mmf__viewport,
+.mmf--drawer-pro.is-mobile.is-drawer-open .mmf__overlay {
+	transition:
+		transform var(--mmf-drawer-duration, 260ms) cubic-bezier(0.22, 1, 0.36, 1),
+		opacity var(--mmf-drawer-duration, 260ms) cubic-bezier(0.22, 1, 0.36, 1),
+		visibility 0s;
+}
+
+.mmf--drawer-pro.is-mobile .mmf__bar > .mmf__item,
+.mmf--drawer-pro.is-mobile .mmf__drawer-foot {
+	opacity: 0;
+	transform: translateY(8px);
+	transition:
+		opacity 120ms ease-in,
+		transform 120ms ease-in;
+}
+
+.mmf--drawer-pro.is-mobile.is-drawer-open .mmf__bar > .mmf__item,
+.mmf--drawer-pro.is-mobile.is-drawer-open .mmf__drawer-foot {
+	opacity: 1;
+	transform: none;
+	transition:
+		opacity 260ms ease-out,
+		transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+	transition-delay: calc(var(--mmf-drawer-duration, 260ms) * 0.2 + var(--mmf-i, 0) * 30ms);
+}
+
+.mmf--drawer-pro .mmf__bar > .mmf__item:nth-child(2) { --mmf-i: 1; }
+.mmf--drawer-pro .mmf__bar > .mmf__item:nth-child(3) { --mmf-i: 2; }
+.mmf--drawer-pro .mmf__bar > .mmf__item:nth-child(4) { --mmf-i: 3; }
+.mmf--drawer-pro .mmf__bar > .mmf__item:nth-child(5) { --mmf-i: 4; }
+.mmf--drawer-pro .mmf__bar > .mmf__item:nth-child(6) { --mmf-i: 5; }
+.mmf--drawer-pro .mmf__bar > .mmf__item:nth-child(7) { --mmf-i: 6; }
+.mmf--drawer-pro .mmf__bar > .mmf__item:nth-child(8) { --mmf-i: 7; }
+.mmf--drawer-pro .mmf__bar > .mmf__item:nth-child(n+9) { --mmf-i: 8; }
+.mmf--drawer-pro .mmf__drawer-foot { --mmf-i: 9; }
+
+@media (prefers-reduced-motion: reduce) {
+	.mmf--drawer-pro.is-mobile .mmf__bar > .mmf__item,
+	.mmf--drawer-pro.is-mobile .mmf__drawer-foot {
+		opacity: 1;
+		transform: none;
+		transition: none;
+	}
+}
+
+
+/* ------------------------------------------------------- Heading images
+   One picture for a whole group. Beside the text it takes the size and shape
+   of the category thumbnails below it, so a heading with a picture and links
+   with pictures line up; above the text it spans the column as a card. */
+
+.mmf__heading--image,
+.mmf__heading--image > .mmf__heading-link {
+	display: flex;
+	align-items: center;
+	gap: var(--mmf-img-gap, 12px);
+	min-width: 0;
+}
+
+/* The words beside the picture wrap inside the column instead of pushing it
+   open: a long heading used to run over the group next to it. */
+.mmf__heading-text {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.mmf__heading-media {
+	flex: none;
+	display: block;
+	overflow: hidden;
+	width: var(--mmf-h-img-w, var(--mmf-img-w, 40px));
+	aspect-ratio: var(--mmf-img-ratio, 1);
+	border-radius: var(--mmf-img-radius, 6px);
+}
+
+.mmf__heading-media .mmf__heading-img,
+.mmf__heading-figure .mmf__heading-img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.mmf__heading-figure {
+	display: block;
+	overflow: hidden;
+	width: 100%;
+	aspect-ratio: var(--mmf-h-img-ratio, 16 / 9);
+	margin-bottom: 12px;
+	border-radius: var(--mmf-img-radius, 6px);
+}
+
+/* A group that keeps its picture on the heading can drop the thumbnails on
+   its links, and read as a picture with a plain list under it. */
+.mmf__col--no-link-images .mmf__list-media,
+.mmf__col--no-link-images .mmf__link-media {
+	display: none;
+}

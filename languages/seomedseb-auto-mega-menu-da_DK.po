@@ -1,0 +1,33 @@
+#
+msgid ""
+msgstr ""
+"Language: da_DK\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Search"
+msgstr "Søg"
+
+msgid "Main menu"
+msgstr "Hovedmenu"
+
+msgid "Open menu"
+msgstr "Åbn menu"
+
+msgid "Show submenu for %s"
+msgstr "Vis undermenu for %s"
+
+msgid "See all %d"
+msgstr "Se alle %d"
+
+msgid "Search…"
+msgstr "Søg…"
+
+msgid "Back"
+msgstr "Tilbage"
+
+msgid "Close menu"
+msgstr "Luk menu"
+
+msgid "Menu"
+msgstr "Menu"

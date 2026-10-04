@@ -1,0 +1,105 @@
+=== SEOmedSEB Auto Mega Menu ===
+Contributors: seomedseb
+Tags: mega menu, woocommerce, navigation, menu, megamenu
+Requires at least: 6.2
+Tested up to: 7.1
+Requires PHP: 7.4
+Stable tag: 1.0.9
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+A mega menu that builds itself from your WooCommerce categories and keeps itself up to date.
+
+== Description ==
+
+SEOmedSEB Auto Mega Menu builds your navigation from the categories you already have. Point a menu item at a
+product category and the panel fills itself with that category's sub-categories, their images and
+their links. Add a category in WooCommerce and it appears in the menu on its own. Rename one and the
+menu follows.
+
+The panel works out its own shape. Two sub-categories give two columns, not four with gaps. Many
+short lists spread wide; a few long ones go taller instead. Columns pack rather than lining up in
+rows, so a short category never leaves a hole beneath it.
+
+= Built for real shops =
+
+* Panels fill from WooCommerce categories and stay current
+* Category thumbnails are used automatically, with a per-item override or none at all
+* Coloured badges ("POPULAR", "SALE") on any item, with your own text and colours
+* A "See all 18" link when a list is capped, so nothing is silently hidden
+* Panels never grow past the screen: they scroll, with a soft edge marking there is more
+
+= Designed, not just configured =
+
+Over 230 style settings across 20 areas, each available globally, per area, per item, and per
+breakpoint. Set a typeface and colour once under Global typography and the whole menu follows.
+
+Seven hamburger animations, nine arrow shapes, four panel layouts, seven opening animations, and
+four mobile opening effects.
+
+= Mobile is its own design, not a squeezed desktop =
+
+The drawer opens full width with your shop logo. Tapping a category opens the level below rather
+than navigating away, so sub-categories are reachable on a phone. The default pattern is hybrid: the
+first tap moves to a screen for that department, and everything inside opens in place.
+
+= Accessible =
+
+Full keyboard navigation, a focus trap in the mobile drawer, correct ARIA state, visible focus rings
+for keyboard users only, and 44px touch targets. Touch devices are handled properly: the first tap
+opens, the second follows the link.
+
+= Works with your builder =
+
+Shortcode, Gutenberg block, Elementor widget, a Breakdance element, or by taking over one of your
+theme's menu locations. Menus export and import between sites, matching categories by slug rather
+than by database id.
+
+== Installation ==
+
+1. Upload the folder to `/wp-content/plugins/`
+2. Activate the plugin
+3. Open **SEOmedSEB Auto Mega Menu** in wp-admin and press **Build menu automatically**
+
+Built and maintained by SEOmedSEB.
+
+== Frequently Asked Questions ==
+
+= Do I have to rebuild the menu when I add a category? =
+
+No. Panels store a rule, not a copy. New sub-categories appear on their own.
+
+= Can I still arrange things by hand? =
+
+Yes. A curated menu tree always wins over the raw category tree, and any panel can be built entirely
+by hand from blocks instead.
+
+= Does it slow the site down? =
+
+Menus are rendered server side and cached per menu and language. The cache clears when a category
+changes, and only clears on product changes if a menu actually shows product data.
+
+== Screenshots ==
+
+1. A panel built from WooCommerce categories, with their own images and badges
+2. Category images and badges, close up
+3. The builder: menu items, the groups of a mega panel, and the design panel
+4. The live preview: your own front page inside the builder
+5. The mobile drawer, with the hamburger left in view as the cross that closes it
+
+== Changelog ==
+
+= 1.0.9 =
+* First public release.
+* The menu builds itself from your WooCommerce categories: point a menu item at a category and the panel fills with its sub-categories, their images and their links, and follows along as you add or rename them. Without WooCommerce it builds from ordinary categories.
+* The panel works out its own shape — two sub-categories give two columns, not four with gaps — and columns pack instead of lining up ragged.
+* A builder for everything else: rows and columns by hand, badges, icons, images per link, custom headings, and a design panel for type, colour, spacing and breakpoints.
+* A mobile drawer with drill-down panels, its own group order, and motion you can set: how it arrives, how fast, and how softly.
+* One picture per group, if you prefer that to a picture on every category — from the category the heading points at, from the group's own first category, or one you choose.
+* Images are fetched when their panel is opened, not on page load, and at the size they are shown: a 44px thumbnail fetches a 150px file on a Retina screen and a 64px file on a standard one.
+* Works with the block editor, a shortcode, Elementor and Breakdance, and clears NitroPack, WP Rocket, LiteSpeed, W3TC and WP Super Cache when a menu changes.
+
+== Upgrade Notice ==
+
+= 1.0.9 =
+First public release.
