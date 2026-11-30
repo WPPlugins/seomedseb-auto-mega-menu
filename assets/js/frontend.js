@@ -1416,6 +1416,40 @@
 	 * answer cannot become its own input.
 	 */
 	Menu.prototype.availableWidth = function () {
+		// Always measure the layout the menu has as a bar.
+		//
+		// Collapsed, the root shrinks to its hamburger, so the walk below
+		// skipped it and asked an ancestor instead — a different question
+		// from the one that collapsed it. Wherever the two answers disagreed
+		// (a bar capped at 645px by a block theme's content column whose
+		// parent spans the page) they took turns: 645 collapsed the menu,
+		// the parent's 1286 expanded it again, every frame, for as long as
+		// the page was open.
+		//
+		// So the collapsed state is lifted for the measurement and put back
+		// before anything is painted. Transitions are held off meanwhile, or
+		// the round trip would start them.
+		var collapsed = this.root.classList.contains( 'is-mobile' );
+
+		if ( collapsed ) {
+			this.root.classList.add( 'mmf--measuring' );
+			this.root.classList.remove( 'is-mobile' );
+		}
+
+		var width = this.measureRoom();
+
+		if ( collapsed ) {
+			this.root.classList.add( 'is-mobile' );
+
+			// Settle the collapsed style while transitions are still off.
+			void this.root.offsetWidth;
+			this.root.classList.remove( 'mmf--measuring' );
+		}
+
+		return width;
+	};
+
+	Menu.prototype.measureRoom = function () {
 		var node = this.root;
 		var guard = 0;
 

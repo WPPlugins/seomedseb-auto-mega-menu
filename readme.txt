@@ -2,9 +2,9 @@
 Contributors: seomedseb
 Tags: mega menu, woocommerce, navigation, menu, megamenu
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.10
+Stable tag: 1.0.11
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,14 +12,9 @@ A mega menu that builds itself from your WooCommerce categories and keeps itself
 
 == Description ==
 
-SEOmedSEB Auto Mega Menu builds your navigation from the categories you already have. Point a menu item at a
-product category and the panel fills itself with that category's sub-categories, their images and
-their links. Add a category in WooCommerce and it appears in the menu on its own. Rename one and the
-menu follows.
+SEOmedSEB Auto Mega Menu builds your navigation from the categories you already have. Point a menu item at a product category and the panel fills itself with that category's sub-categories, their images and their links. Add a category in WooCommerce and it appears in the menu on its own. Rename one and the menu follows.
 
-The panel works out its own shape. Two sub-categories give two columns, not four with gaps. Many
-short lists spread wide; a few long ones go taller instead. Columns pack rather than lining up in
-rows, so a short category never leaves a hole beneath it.
+The panel works out its own shape. Two sub-categories give two columns, not four with gaps. Many short lists spread wide; a few long ones go taller instead. Columns pack rather than lining up in rows, so a short category never leaves a hole beneath it.
 
 = Built for real shops =
 
@@ -31,29 +26,21 @@ rows, so a short category never leaves a hole beneath it.
 
 = Designed, not just configured =
 
-Over 230 style settings across 20 areas, each available globally, per area, per item, and per
-breakpoint. Set a typeface and colour once under Global typography and the whole menu follows.
+Over 230 style settings across 20 areas, each available globally, per area, per item, and per breakpoint. Set a typeface and colour once under Global typography and the whole menu follows.
 
-Seven hamburger animations, nine arrow shapes, four panel layouts, seven opening animations, and
-four mobile opening effects.
+Seven hamburger animations, nine arrow shapes, four panel layouts, seven opening animations, and four mobile opening effects.
 
 = Mobile is its own design, not a squeezed desktop =
 
-The drawer opens full width with your shop logo. Tapping a category opens the level below rather
-than navigating away, so sub-categories are reachable on a phone. The default pattern is hybrid: the
-first tap moves to a screen for that department, and everything inside opens in place.
+The drawer opens full width with your shop logo. Tapping a category opens the level below rather than navigating away, so sub-categories are reachable on a phone. The default pattern is hybrid: the first tap moves to a screen for that department, and everything inside opens in place.
 
 = Accessible =
 
-Full keyboard navigation, a focus trap in the mobile drawer, correct ARIA state, visible focus rings
-for keyboard users only, and 44px touch targets. Touch devices are handled properly: the first tap
-opens, the second follows the link.
+Full keyboard navigation, a focus trap in the mobile drawer, correct ARIA state, visible focus rings for keyboard users only, and 44px touch targets. Touch devices are handled properly: the first tap opens, the second follows the link.
 
 = Works with your builder =
 
-Shortcode, Gutenberg block, Elementor widget, a Breakdance element, or by taking over one of your
-theme's menu locations. Menus export and import between sites, matching categories by slug rather
-than by database id.
+Shortcode, Gutenberg block, Elementor widget, a Breakdance element, or by taking over one of your theme's menu locations. Menus export and import between sites, matching categories by slug rather than by database id.
 
 == Installation ==
 
@@ -71,13 +58,11 @@ No. Panels store a rule, not a copy. New sub-categories appear on their own.
 
 = Can I still arrange things by hand? =
 
-Yes. A curated menu tree always wins over the raw category tree, and any panel can be built entirely
-by hand from blocks instead.
+Yes. A curated menu tree always wins over the raw category tree, and any panel can be built entirely by hand from blocks instead.
 
 = Does it slow the site down? =
 
-Menus are rendered server side and cached per menu and language. The cache clears when a category
-changes, and only clears on product changes if a menu actually shows product data.
+Menus are rendered server side and cached per menu and language. The cache clears when a category changes, and only clears on product changes if a menu actually shows product data.
 
 == Screenshots ==
 
@@ -88,6 +73,10 @@ changes, and only clears on product changes if a menu actually shows product dat
 5. The mobile drawer, with the hamburger left in view as the cross that closes it
 
 == Changelog ==
+
+= 1.0.11 =
+* Tested with WordPress 7.2.
+* Fixed: a menu placed in a content column narrower than the breakpoint (for example the page content of Twenty Twenty-Five) switched between the bar and the hamburger many times a second and could not be used. It now settles on one, the same one every time. Menus that were already steady look and behave exactly as before.
 
 = 1.0.10 =
 * Each top-level item can now have its own text colour and background for the current page, set in the item's own design panel next to the hover colours.

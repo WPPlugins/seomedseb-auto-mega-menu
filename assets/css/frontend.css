@@ -3887,3 +3887,12 @@ body.admin-bar .mmf.is-mobile .mmf__viewport {
 .mmf__col--no-link-images .mmf__link-media {
 	display: none;
 }
+
+/* While the script measures the bar layout of a collapsed menu (see
+   availableWidth() in frontend.js) the collapsed state is lifted for an
+   instant. Nothing is painted in between, but transitions would still start
+   on the way there and back, so they are held off for the round trip. */
+.mmf.mmf--measuring,
+.mmf.mmf--measuring * {
+	transition: none !important;
+}
