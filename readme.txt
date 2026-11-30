@@ -4,7 +4,7 @@ Tags: mega menu, woocommerce, navigation, menu, megamenu
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.9
+Stable tag: 1.0.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,6 +89,10 @@ changes, and only clears on product changes if a menu actually shows product dat
 
 == Changelog ==
 
+= 1.0.10 =
+* Each top-level item can now have its own text colour and background for the current page, set in the item's own design panel next to the hover colours.
+* An item with its own text colour or background keeps them on its own page, instead of taking the menu-wide accent colour. A campaign or sale item styled as a coloured button no longer turns, say, orange on its own page. A current-page colour set on the item still wins.
+
 = 1.0.9 =
 * First public release.
 * The menu builds itself from your WooCommerce categories: point a menu item at a category and the panel fills with its sub-categories, their images and their links, and follows along as you add or rename them. Without WooCommerce it builds from ordinary categories.
@@ -100,6 +104,9 @@ changes, and only clears on product changes if a menu actually shows product dat
 * Works with the block editor, a shortcode, Elementor and Breakdance, and clears NitroPack, WP Rocket, LiteSpeed, W3TC and WP Super Cache when a menu changes.
 
 == Upgrade Notice ==
+
+= 1.0.10 =
+Items styled with their own colours keep them on their own page, and the current-page colours can now be set per item.
 
 = 1.0.9 =
 First public release.

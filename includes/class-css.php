@@ -121,6 +121,39 @@ class SEOMAUME_Css {
 	}
 
 	/**
+	 * An item with its own colours keeps them on its own page.
+	 *
+	 * The current-page state uses the menu-wide accent unless told otherwise.
+	 * That suits plain text items, but on an item styled as a coloured button
+	 * (a campaign item, a sale item) it painted, say, orange text on a pink
+	 * gradient the moment a visitor opened that page. So when an item sets its
+	 * own text colour or background but no current-page value, the
+	 * current-page value follows the item's own. An explicit value still wins.
+	 *
+	 * @param array $style Item style (base or one device slice).
+	 * @return array
+	 */
+	private static function own_active( $style ) {
+		if ( empty( $style['top'] ) || ! is_array( $style['top'] ) ) {
+			return $style;
+		}
+
+		$pairs = array(
+			'color'      => 'colorActive',
+			'background' => 'backgroundActive',
+		);
+
+		foreach ( $pairs as $own => $active ) {
+			if ( isset( $style['top'][ $own ] ) && '' !== $style['top'][ $own ]
+				&& ( ! isset( $style['top'][ $active ] ) || '' === $style['top'][ $active ] ) ) {
+				$style['top'][ $active ] = $style['top'][ $own ];
+			}
+		}
+
+		return $style;
+	}
+
+	/**
 	 * Walk the tree and emit the CSS for any item that has its own styling.
 	 *
 	 * Because the variables land on the <li>, they cascade to that item's
@@ -141,7 +174,7 @@ class SEOMAUME_Css {
 			$vars = '';
 
 			if ( ! empty( $item['style'] ) ) {
-				$vars .= self::vars( $item['style'] );
+				$vars .= self::vars( self::own_active( $item['style'] ) );
 			}
 
 			$vars .= self::panel_vars( $item );
@@ -156,7 +189,7 @@ class SEOMAUME_Css {
 						continue;
 					}
 
-					$dev_vars = self::vars( $style );
+					$dev_vars = self::vars( self::own_active( $style ) );
 
 					if ( $dev_vars ) {
 						$css .= '@media' . $devices[ $device ]['query'] . '{' . $sel . '{' . $dev_vars . '}}';

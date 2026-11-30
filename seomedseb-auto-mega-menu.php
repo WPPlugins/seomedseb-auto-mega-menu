@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       SEOmedSEB Auto Mega Menu
  * Description:       A mega menu that builds itself from WooCommerce. Categories, images and icons are pulled in automatically and stay up to date, with full styling and breakpoint control.
- * Version:           1.0.9
+ * Version:           1.0.10
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            SEOmedSEB
@@ -68,7 +68,7 @@ if ( class_exists( 'SEOMAUME_Plugin' ) ) {
 	return;
 }
 
-define( 'SEOMAUME_VERSION', '1.0.9' );
+define( 'SEOMAUME_VERSION', '1.0.10' );
 define( 'SEOMAUME_FILE', __FILE__ );
 define( 'SEOMAUME_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SEOMAUME_URL', plugin_dir_url( __FILE__ ) );

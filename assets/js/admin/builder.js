@@ -2326,6 +2326,8 @@
 			[ 'top', 'backgroundHover' ],
 			[ 'top', 'color' ],
 			[ 'top', 'colorHover' ],
+			[ 'top', 'colorActive' ],
+			[ 'top', 'backgroundActive' ],
 			[ 'top', 'fontWeight' ],
 			[ 'top', 'fontSize' ],
 			[ 'top', 'radius' ],
