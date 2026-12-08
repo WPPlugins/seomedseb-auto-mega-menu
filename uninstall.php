@@ -41,6 +41,10 @@ delete_option( 'seomaume_delete_data_on_uninstall' );
 delete_option( 'seomaume_term_order' );
 delete_option( 'seomaume_renamed_from_amm' );
 delete_option( 'seomaume_menus_moved' );
+delete_option( 'seomaume_refresh_pending' );
+delete_option( 'seomaume_page_fingerprint' );
+delete_option( 'seomaume_log' );
+wp_clear_scheduled_hook( 'seomaume_refresh_pages' );
 
 // Transients: the CSS cache and any inlined SVG. There is no core API for
 // deleting transients by prefix, so this is a prepared LIKE query with the

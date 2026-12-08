@@ -62,7 +62,73 @@ class SEOMAUME_Admin {
 			<noscript>
 				<div class="notice notice-error"><p><?php esc_html_e( 'The builder needs JavaScript.', 'seomedseb-auto-mega-menu' ); ?></p></div>
 			</noscript>
+
+			<?php self::render_refresh_log(); ?>
 		</div>
+		<?php
+	}
+
+	/**
+	 * When the page caches were last told about a change, and why.
+	 */
+	public static function render_refresh_log() {
+		$entries = SEOMAUME_Refresh::entries();
+		$pending = SEOMAUME_Refresh::pending();
+		$next    = wp_next_scheduled( SEOMAUME_Refresh::HOOK );
+		$format  = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
+		?>
+		<details class="mmf-refresh-log" style="margin-top:24px;max-width:1100px;">
+			<summary style="cursor:pointer;font-weight:600;"><?php esc_html_e( 'Page cache log', 'seomedseb-auto-mega-menu' ); ?></summary>
+
+			<p><?php echo esc_html( SEOMAUME_Cache::delay_text() ); ?></p>
+
+			<?php if ( $next ) : ?>
+				<p>
+					<strong><?php esc_html_e( 'Waiting:', 'seomedseb-auto-mega-menu' ); ?></strong>
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: 1: number of changes, 2: date and time. */
+							__( '%1$d change(s), checked at %2$s.', 'seomedseb-auto-mega-menu' ),
+							$pending['count'],
+							wp_date( $format, $next )
+						)
+					);
+					?>
+				</p>
+			<?php endif; ?>
+
+			<?php if ( ! $entries ) : ?>
+				<p><?php esc_html_e( 'Nothing logged yet.', 'seomedseb-auto-mega-menu' ); ?></p>
+			<?php else : ?>
+				<table class="widefat striped">
+					<thead>
+						<tr>
+							<th><?php esc_html_e( 'Time', 'seomedseb-auto-mega-menu' ); ?></th>
+							<th><?php esc_html_e( 'Event', 'seomedseb-auto-mega-menu' ); ?></th>
+							<th><?php esc_html_e( 'Triggered by', 'seomedseb-auto-mega-menu' ); ?></th>
+							<th><?php esc_html_e( 'Menu changed', 'seomedseb-auto-mega-menu' ); ?></th>
+							<th><?php esc_html_e( 'Page caches', 'seomedseb-auto-mega-menu' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $entries as $entry ) : ?>
+							<?php
+							$changed = isset( $entry['changed'] ) ? $entry['changed'] : null;
+							$changed = null === $changed ? '–' : ( $changed ? __( 'Yes', 'seomedseb-auto-mega-menu' ) : __( 'No', 'seomedseb-auto-mega-menu' ) );
+							?>
+							<tr>
+								<td><?php echo esc_html( wp_date( $format, isset( $entry['t'] ) ? (int) $entry['t'] : 0 ) ); ?></td>
+								<td><?php echo esc_html( isset( $entry['event'] ) ? $entry['event'] : '' ); ?></td>
+								<td><?php echo esc_html( isset( $entry['reasons'] ) ? implode( '; ', (array) $entry['reasons'] ) : '' ); ?></td>
+								<td><?php echo esc_html( $changed ); ?></td>
+								<td><?php echo esc_html( isset( $entry['action'] ) ? $entry['action'] : '' ); ?></td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+			<?php endif; ?>
+		</details>
 		<?php
 	}
 

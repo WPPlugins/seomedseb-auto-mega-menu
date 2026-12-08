@@ -48,13 +48,27 @@ class SEOMAUME_Cache {
 		add_action( 'admin_post_seomaume_flush', array( __CLASS__, 'handle_flush' ) );
 
 		// A page cache holds the menu inside every page it has stored, so the
-		// menu is only as fresh as that cache. On a live shop NitroPack was
-		// serving a copy made hours before the plugin had been updated twice.
-		add_action( 'seomaume_menu_saved', array( __CLASS__, 'purge_page_caches' ) );
+		// menu is only as fresh as that cache. None of these talk to a page
+		// cache directly any more: they ask SEOMAUME_Refresh for one deferred
+		// refresh, which only happens if the menu visitors see has changed,
+		// and which invalidates NitroPack rather than purging it.
+		add_action( 'seomaume_menu_saved', array( __CLASS__, 'refresh_for_menu' ) );
 		add_action( 'edited_term', array( __CLASS__, 'purge_for_term' ), 10, 3 );
 		add_action( 'created_term', array( __CLASS__, 'purge_for_term' ), 10, 3 );
 		add_action( 'delete_term', array( __CLASS__, 'purge_for_term' ), 10, 3 );
 		add_action( 'admin_init', array( __CLASS__, 'purge_after_update' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'queued_notice' ) );
+
+		SEOMAUME_Refresh::init();
+	}
+
+	/**
+	 * A menu was saved.
+	 *
+	 * @param int $menu_id Menu id.
+	 */
+	public static function refresh_for_menu( $menu_id = 0 ) {
+		SEOMAUME_Refresh::request( 'menu ' . (int) $menu_id . ' saved' );
 	}
 
 	/**
@@ -160,74 +174,38 @@ class SEOMAUME_Cache {
 	 * Invalidate everything.
 	 */
 	/**
-	 * Ask the page caches on the site to let go of their copies.
-	 *
-	 * Every function here is called only if its plugin defines it, so a site
-	 * without a page cache pays nothing. NitroPack invalidates rather than
-	 * deletes: pages are rebuilt in the background, so the old menu can linger
-	 * for a short while after this runs, not for days.
+	 * Kept for anything outside the plugin that called it: it now asks for a
+	 * deferred, checked refresh instead of purging on the spot.
 	 *
 	 * @param mixed $unused Hook argument.
 	 */
 	public static function purge_page_caches( $unused = null ) {
 		unset( $unused );
-
-		$reason = 'Auto Mega Menu: menu changed';
-
-		if ( function_exists( 'nitropack_purge' ) ) {
-			try {
-				nitropack_purge( null, null, $reason );
-			} catch ( \Throwable $e ) {
-				unset( $e );
-			}
-		}
-
-		if ( function_exists( 'rocket_clean_domain' ) ) {
-			rocket_clean_domain();
-		}
-
-		if ( function_exists( 'w3tc_flush_all' ) ) {
-			w3tc_flush_all();
-		}
-
-		if ( function_exists( 'wp_cache_clear_cache' ) ) {
-			wp_cache_clear_cache();
-		}
-
-		// LiteSpeed Cache's own documented purge hook, fired to clear its cache;
-		// nothing happens if it is not installed. The name is LiteSpeed's, not ours.
-		do_action( 'litespeed_purge_all' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
-
-		/**
-		 * Fires after the menu has asked the known page caches to purge.
-		 *
-		 * @param string $reason Why.
-		 */
-		do_action( 'seomaume_purge_page_caches', $reason );
+		SEOMAUME_Refresh::request( 'page cache refresh requested' );
 	}
 
 	/**
-	 * A product category changed, so every cached page shows an old menu.
+	 * A product category may have changed what the menu shows.
 	 *
-	 * Only product categories: the plugin's own automation reads them, and
-	 * purging a whole site for every new product tag would throw away far
-	 * more cache than it keeps fresh.
+	 * Only product categories: the plugin's own automation reads them. Whether
+	 * the menu really changed — a new category may not be in it at all — is
+	 * decided later, once, for all the changes made in the meantime.
 	 *
 	 * @param int    $term_id  Term id.
 	 * @param int    $tt_id    Term taxonomy id.
 	 * @param string $taxonomy Taxonomy.
 	 */
 	public static function purge_for_term( $term_id, $tt_id = 0, $taxonomy = '' ) {
-		unset( $term_id, $tt_id );
+		unset( $tt_id );
 
 		if ( 'product_cat' === $taxonomy ) {
-			self::purge_page_caches();
+			SEOMAUME_Refresh::request( 'product category ' . (int) $term_id . ' changed' );
 		}
 	}
 
 	/**
-	 * The plugin was updated: its script and styles changed, and a page cache
-	 * would go on serving the old ones inside its bundles.
+	 * The plugin was updated. The render cache is rebuilt at once; the page
+	 * caches are only refreshed if the new code changed what visitors see.
 	 */
 	public static function purge_after_update() {
 		if ( get_option( 'seomaume_purged_for', '' ) === SEOMAUME_VERSION ) {
@@ -236,7 +214,34 @@ class SEOMAUME_Cache {
 
 		update_option( 'seomaume_purged_for', SEOMAUME_VERSION, false );
 		self::flush();
-		self::purge_page_caches();
+		SEOMAUME_Refresh::request( 'plugin updated to ' . SEOMAUME_VERSION, SEOMAUME_Refresh::KIND_UPDATE );
+	}
+
+	/**
+	 * After the Clear cache button: say when visitors will see the change.
+	 */
+	public static function queued_notice() {
+		if ( empty( $_GET['seomaume_refresh'] ) || ! current_user_can( 'edit_theme_options' ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return;
+		}
+
+		printf(
+			'<div class="notice notice-info is-dismissible"><p>%s</p></div>',
+			esc_html( self::delay_text() )
+		);
+	}
+
+	/**
+	 * "Visitors see the new menu within N minutes", for the button and notice.
+	 *
+	 * @return string
+	 */
+	public static function delay_text() {
+		return sprintf(
+			/* translators: %d: minutes. */
+			__( 'The menu is rebuilt now. Cached pages are updated in the background: visitors keep getting the current, fast pages and see the new menu within about %d minutes.', 'seomedseb-auto-mega-menu' ),
+			(int) ceil( SEOMAUME_Refresh::delay() / MINUTE_IN_SECONDS ) + 5
+		);
 	}
 
 	public static function flush() {
@@ -339,7 +344,7 @@ class SEOMAUME_Cache {
 				'id'    => 'seomaume-flush',
 				'title' => __( 'Clear mega menu cache', 'seomedseb-auto-mega-menu' ),
 				'href'  => wp_nonce_url( admin_url( 'admin-post.php?action=seomaume_flush' ), 'seomaume_flush' ),
-				'meta'  => array( 'title' => __( 'Rebuild the menus from WooCommerce', 'seomedseb-auto-mega-menu' ) ),
+				'meta'  => array( 'title' => __( 'Rebuild the menus from WooCommerce', 'seomedseb-auto-mega-menu' ) . ' — ' . self::delay_text() ),
 			)
 		);
 	}
@@ -353,9 +358,11 @@ class SEOMAUME_Cache {
 		}
 
 		self::flush();
-		self::purge_page_caches();
+		SEOMAUME_Refresh::request( 'Clear mega menu cache button' );
 
-		wp_safe_redirect( wp_get_referer() ? wp_get_referer() : admin_url( 'admin.php?page=seomaume' ) );
+		$back = wp_get_referer() ? wp_get_referer() : admin_url( 'admin.php?page=seomaume' );
+
+		wp_safe_redirect( add_query_arg( 'seomaume_refresh', 'queued', $back ) );
 		exit;
 	}
 

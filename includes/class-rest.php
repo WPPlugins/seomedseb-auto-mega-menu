@@ -816,6 +816,7 @@ class SEOMAUME_Rest {
 
 		update_option( SEOMAUME_Locations::OPTION, $map );
 		SEOMAUME_Cache::flush();
+		SEOMAUME_Refresh::request( 'menu locations changed' );
 
 		return rest_ensure_response( array( 'assigned' => $map ) );
 	}

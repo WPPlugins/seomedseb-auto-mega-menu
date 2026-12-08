@@ -4,7 +4,7 @@ Tags: mega menu, woocommerce, navigation, menu, megamenu
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.11
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,14 @@ Menus are rendered server side and cached per menu and language. The cache clear
 
 == Changelog ==
 
+= 1.1.0 =
+* Changed: a menu change no longer purges the NitroPack cache. NitroPack is now invalidated instead, so visitors keep getting the optimised pages while the new ones are built in the background, and no rebuild of the whole site starts at once.
+* Changed: changes are collected for 10 minutes and sent to the page caches as one refresh. Creating twenty categories in a row is one refresh, not twenty.
+* Changed: the page caches are only told when the menu visitors see has actually changed. A save that changes nothing visible, or a plugin update that leaves the markup as it was, sends nothing.
+* Changed: if the installed NitroPack cannot invalidate, it is not called at all, rather than purged.
+* New: a page cache log on the plugin's admin page shows the last 20 checks, what triggered them and what was sent.
+* New: the seomaume_refresh_delay and seomaume_refresh_page_caches filters.
+
 = 1.0.11 =
 * Tested with WordPress 7.2.
 * Fixed: a menu placed in a content column narrower than the breakpoint (for example the page content of Twenty Twenty-Five) switched between the bar and the hamburger many times a second and could not be used. It now settles on one, the same one every time. Menus that were already steady look and behave exactly as before.
@@ -90,9 +98,12 @@ Menus are rendered server side and cached per menu and language. The cache clear
 * A mobile drawer with drill-down panels, its own group order, and motion you can set: how it arrives, how fast, and how softly.
 * One picture per group, if you prefer that to a picture on every category — from the category the heading points at, from the group's own first category, or one you choose.
 * Images are fetched when their panel is opened, not on page load, and at the size they are shown: a 44px thumbnail fetches a 150px file on a Retina screen and a 64px file on a standard one.
-* Works with the block editor, a shortcode, Elementor and Breakdance, and clears NitroPack, WP Rocket, LiteSpeed, W3TC and WP Super Cache when a menu changes.
+* Works with the block editor, a shortcode, Elementor and Breakdance, and keeps NitroPack, WP Rocket, LiteSpeed, W3TC and WP Super Cache up to date when a menu changes, with one deferred refresh and only when the menu visitors see has changed.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Menu changes no longer purge the NitroPack cache: they are collected, checked and sent as one invalidation, so the shop stays fast and no NitroPack quota is spent on unchanged menus.
 
 = 1.0.10 =
 Items styled with their own colours keep them on their own page, and the current-page colours can now be set per item.
