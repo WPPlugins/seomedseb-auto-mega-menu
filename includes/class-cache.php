@@ -58,6 +58,7 @@ class SEOMAUME_Cache {
 		add_action( 'delete_term', array( __CLASS__, 'purge_for_term' ), 10, 3 );
 		add_action( 'admin_init', array( __CLASS__, 'purge_after_update' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'queued_notice' ) );
+		add_action( 'before_delete_post', array( 'SEOMAUME_Panels', 'forget' ) );
 
 		SEOMAUME_Refresh::init();
 	}
@@ -267,6 +268,16 @@ class SEOMAUME_Cache {
 	 * @return string
 	 */
 	public static function key( $menu_id ) {
+		return implode( '_', array_map( 'sanitize_key', self::key_parts( $menu_id ) ) );
+	}
+
+	/**
+	 * What tells one version of a menu's markup from another.
+	 *
+	 * @param int $menu_id Menu id.
+	 * @return array
+	 */
+	public static function key_parts( $menu_id ) {
 		$parts = array(
 			'seomaume',
 			self::version(),
@@ -281,9 +292,7 @@ class SEOMAUME_Cache {
 		 * @param array $parts   Key parts.
 		 * @param int   $menu_id Menu id.
 		 */
-		$parts = apply_filters( 'seomaume_cache_key_parts', $parts, $menu_id );
-
-		return implode( '_', array_map( 'sanitize_key', $parts ) );
+		return (array) apply_filters( 'seomaume_cache_key_parts', $parts, $menu_id );
 	}
 
 	/**

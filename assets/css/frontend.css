@@ -3896,3 +3896,61 @@ body.admin-bar .mmf.is-mobile .mmf__viewport {
 .mmf.mmf--measuring * {
 	transition: none !important;
 }
+
+/* ------------------------------------------------- panels in their own file
+
+   What a panel shows until its file has arrived, and for good if it never
+   does: its headings and links, nothing more. Held back for a moment, because
+   the file is nearly always there first and a list that flashes by is worse
+   than a panel that is empty for a blink. */
+.mmf__plain {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	columns: 220px auto;
+	column-gap: 32px;
+	animation: mmf-plain-in 160ms ease 240ms both;
+}
+
+.mmf__plain li {
+	margin: 0;
+	padding: 0;
+	break-inside: avoid;
+}
+
+.mmf__plain a {
+	display: block;
+	padding: 7px 0;
+	color: inherit;
+	font-weight: 400;
+	text-decoration: none;
+}
+
+.mmf__plain .mmf__plain-head a {
+	font-weight: 700;
+}
+
+@media (pointer: coarse) {
+	.mmf__plain a { padding: 11px 0; }
+}
+
+.mmf__plain a:hover {
+	text-decoration: underline;
+}
+
+.mmf__plain-head {
+	font-weight: 700;
+	break-after: avoid;
+}
+
+.mmf__plain li.mmf__plain-head {
+	padding-top: 10px;
+}
+
+@keyframes mmf-plain-in {
+	from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.mmf__plain { animation-duration: 1ms; }
+}

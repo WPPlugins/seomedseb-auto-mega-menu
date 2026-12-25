@@ -38,6 +38,9 @@ class SEOMAUME_Data {
 			'breakpoint' => 1024,
 			'underline'  => 'none',
 			'barOverflow'=> 'wrap',
+			// 'page' prints the panels in every page; 'file' keeps them in one
+			// static file that is fetched afterwards. See SEOMAUME_Panels.
+			'panelLoad'  => 'page',
 			'imageHover' => 'none',
 			'mobile'     => array(
 				'mode'      => 'drawer',
@@ -289,8 +292,18 @@ class SEOMAUME_Data {
 			'items'    => self::sanitize_items( isset( $data['items'] ) ? $data['items'] : array(), 1 ),
 		);
 
+		$saved = (bool) update_post_meta(
+			$menu_id,
+			SEOMAUME_Post_Type::META_TREE,
+			wp_slash( wp_json_encode( $clean ) )
+		);
+
 		/**
 		 * Fires after a menu is saved, so caches can be invalidated.
+		 *
+		 * After, and not a line earlier: this used to run before the menu was
+		 * written, and a page view landing in between rendered the old menu and
+		 * stored it under the new version, where it stayed for a day.
 		 *
 		 * The CSS transient is not deleted by name here any more. It is keyed
 		 * on the same token as the markup cache, and the listener on this hook
@@ -302,11 +315,7 @@ class SEOMAUME_Data {
 		 */
 		do_action( 'seomaume_menu_saved', $menu_id );
 
-		return (bool) update_post_meta(
-			$menu_id,
-			SEOMAUME_Post_Type::META_TREE,
-			wp_slash( wp_json_encode( $clean ) )
-		);
+		return $saved;
 	}
 
 	/**
@@ -1017,6 +1026,10 @@ class SEOMAUME_Data {
 			$clean['style'] = self::sanitize_style( $clean['style'] );
 		}
 		$clean['caretSvg']  = SEOMAUME_Media::sanitize_svg( $caret );
+
+		if ( ! isset( $clean['panelLoad'] ) || 'file' !== $clean['panelLoad'] ) {
+			$clean['panelLoad'] = 'page';
+		}
 
 		$clean['mobile']['header'] = $header;
 		$clean['mobile']['footer'] = $footer;

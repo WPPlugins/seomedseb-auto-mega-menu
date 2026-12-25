@@ -3379,6 +3379,19 @@
 					__nextHasNoMarginBottom: true,
 				} ),
 
+				el( C.SelectControl, {
+					label: __( 'Load panels', 'seomedseb-auto-mega-menu' ),
+					help: __( 'From a separate file, each page gets lighter, and a new category no longer makes a page cache rebuild the site. The page keeps the top items and a plain list of links, so the menu works and is crawled without the file.', 'seomedseb-auto-mega-menu' ),
+					value: 'file' === s.panelLoad ? 'file' : 'page',
+					options: [
+						{ value: 'page', label: __( 'With every page', 'seomedseb-auto-mega-menu' ) },
+						{ value: 'file', label: __( 'From a separate file (faster)', 'seomedseb-auto-mega-menu' ) },
+					],
+					onChange: function ( v ) {
+						set( 'panelLoad', v );
+					},
+					__nextHasNoMarginBottom: true,
+				} ),
 				el( C.RangeControl, {
 					label: __( 'Mobile breakpoint (px)', 'seomedseb-auto-mega-menu' ),
 					min: 480,

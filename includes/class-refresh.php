@@ -27,6 +27,10 @@
  *    installed NitroPack cannot invalidate, nothing is sent: an old menu for a
  *    while is better than a slow shop.
  *
+ * A menu whose panels live in a file of their own (SEOMAUME_Panels) is told
+ * apart in two: a change inside a panel is a new version of that file and
+ * nothing else, and only a change to the bar itself reaches a page cache.
+ *
  * Every run is written to a short log on the plugin's admin page, so "why was
  * the cache cleared?" always has an answer.
  *
@@ -46,6 +50,14 @@ class SEOMAUME_Refresh {
 	const LOG           = 'seomaume_log';
 	const LOCK          = 'seomaume_refresh_lock';
 	const LOG_SIZE      = 20;
+	const SEEN          = 'seomaume_menus_in_use';
+	const SEEN_DAYS     = 60;
+
+	/**
+	 * Seconds a run may spend making thumbnails. What is left is made by a
+	 * run of its own a minute later.
+	 */
+	const THUMB_SECONDS = 15;
 	const DEFAULT_DELAY = 600;
 
 	/**
@@ -87,9 +99,10 @@ class SEOMAUME_Refresh {
 	 *
 	 * @param string $reason Why, in a few words, for the log.
 	 * @param string $kind   self::KIND_CHANGE or self::KIND_UPDATE.
+	 * @param int    $delay  Seconds to wait, 0 for the usual time.
 	 * @return int Unix time the refresh is due.
 	 */
-	public static function request( $reason, $kind = self::KIND_CHANGE ) {
+	public static function request( $reason, $kind = self::KIND_CHANGE, $delay = 0 ) {
 		$pending = self::pending();
 
 		if ( empty( $pending['since'] ) ) {
@@ -112,7 +125,7 @@ class SEOMAUME_Refresh {
 		$next = wp_next_scheduled( self::HOOK );
 
 		if ( ! $next ) {
-			$next = time() + self::delay();
+			$next = time() + ( $delay > 0 ? $delay : self::delay() );
 			wp_schedule_single_event( $next, self::HOOK );
 			self::log( 'queued', array( $reason ), null, '' );
 		}
@@ -161,53 +174,206 @@ class SEOMAUME_Refresh {
 			$reasons[]= sprintf( '%d changes in total', $pending['count'] );
 		}
 
-		$fingerprint = self::fingerprint();
-		$previous    = (string) get_option( self::FINGERPRINT, '' );
+		$menus    = self::menus_in_use();
+		$previous = get_option( self::FINGERPRINT, '' );
+		$notes    = array();
+		$now      = self::fingerprints( $menus, $notes );
 
-		if ( '' === $previous && ! $pending['change'] ) {
-			update_option( self::FINGERPRINT, $fingerprint, false );
-			self::log( 'baseline', $reasons, false, 'No page cache called: first check after the update, recorded as the starting point.' );
-		} elseif ( $previous === $fingerprint ) {
-			self::log( 'unchanged', $reasons, false, 'No page cache called: the menu visitors see is the same.' );
+		// Up to 1.1.0 this was one fingerprint for every menu together, which
+		// cannot be compared with these. After an update alone that is no
+		// reason to touch a page cache: the menus are the ones pages have.
+		$known = is_array( $previous );
+
+		if ( ! $known && ! $pending['change'] ) {
+			update_option( self::FINGERPRINT, $now, false );
+			self::log( 'baseline', $reasons, false, self::sentence( 'No page cache called: first check after the update, recorded as the starting point.', $notes ) );
+		} elseif ( $known && ! self::changed( $previous, $now ) ) {
+			update_option( self::FINGERPRINT, $now, false );
+			self::log( 'unchanged', $reasons, (bool) $notes, self::sentence( $notes ? 'No page cache called: nothing in the pages themselves changed.' : 'No page cache called: the menu visitors see is the same.', $notes ) );
 		} else {
 			$result = self::refresh_page_caches( 'Auto Mega Menu: ' . implode( '; ', $reasons ) );
 
 			// A failed call keeps the old fingerprint, so the next run tries again.
 			if ( $result['ok'] ) {
-				update_option( self::FINGERPRINT, $fingerprint, false );
+				update_option( self::FINGERPRINT, $now, false );
 			}
 
-			self::log( $result['ok'] ? 'refreshed' : 'failed', $reasons, true, implode( ' · ', $result['done'] ) );
+			self::log( $result['ok'] ? 'refreshed' : 'failed', $reasons, true, self::sentence( implode( ' · ', $result['done'] ), $notes ) );
 		}
 
 		delete_transient( self::LOCK );
 	}
 
 	/**
-	 * A fingerprint of everything the menus put on a page: the markup and the
-	 * CSS of every menu, and which menu sits in which theme location.
+	 * Put the notes about panel files in front of what was done.
+	 *
+	 * @param string   $done  What was done about the page caches.
+	 * @param string[] $notes Notes.
+	 * @return string
+	 */
+	private static function sentence( $done, $notes ) {
+		return implode( ' · ', array_merge( $notes, array( $done ) ) );
+	}
+
+	/**
+	 * Did anything that is in the pages change?
+	 *
+	 * A menu that is no longer in use is not a change: no page has it. One
+	 * that is new here is, because it may have been edited since the pages
+	 * that show it were stored.
+	 *
+	 * @param array $before Fingerprints from the last run.
+	 * @param array $now    Fingerprints now.
+	 * @return bool
+	 */
+	private static function changed( $before, $now ) {
+		foreach ( $now as $key => $hash ) {
+			if ( ! isset( $before[ $key ] ) || $before[ $key ] !== $hash ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Note that a page asked for this menu.
+	 *
+	 * Shops keep menus nobody sees: a backup, a set of campaign buttons put
+	 * away for next year. They were counted like the rest, so saving a backup
+	 * refreshed every page on the site, and their CSS went out with each one.
+	 * A menu counts as in use when a page has asked for it lately.
+	 *
+	 * @param int $menu_id Menu id.
+	 */
+	public static function mark_seen( $menu_id ) {
+		if ( is_admin() ) {
+			return;
+		}
+
+		$menu_id = (int) $menu_id;
+		$seen    = get_option( self::SEEN, array() );
+		$seen    = is_array( $seen ) ? $seen : array();
+
+		// Once a day is enough to know, and keeps a page view from writing.
+		if ( isset( $seen[ $menu_id ] ) && $seen[ $menu_id ] > time() - DAY_IN_SECONDS ) {
+			return;
+		}
+
+		$seen[ $menu_id ] = time();
+
+		foreach ( $seen as $id => $when ) {
+			if ( $when < time() - self::SEEN_DAYS * DAY_IN_SECONDS ) {
+				unset( $seen[ $id ] );
+			}
+		}
+
+		update_option( self::SEEN, $seen );
+	}
+
+	/**
+	 * The menus pages have asked for lately.
+	 *
+	 * All of them while nothing is known yet, which is what every version up
+	 * to 1.1.0 did.
+	 *
+	 * @return int[]
+	 */
+	public static function menus_in_use() {
+		$all  = array_map( 'intval', array_keys( SEOMAUME_Post_Type::all() ) );
+		$seen = get_option( self::SEEN, array() );
+
+		if ( ! is_array( $seen ) || ! $seen ) {
+			return $all;
+		}
+
+		$since = time() - self::SEEN_DAYS * DAY_IN_SECONDS;
+		$used  = array();
+
+		foreach ( $all as $menu_id ) {
+			if ( isset( $seen[ $menu_id ] ) && $seen[ $menu_id ] >= $since ) {
+				$used[] = $menu_id;
+			}
+		}
+
+		return $used ? $used : $all;
+	}
+
+	/**
+	 * A fingerprint per menu of what it puts in a page: the markup and the
+	 * CSS. And one for which menu sits in which theme location.
+	 *
+	 * Panels kept in a file are written here, and left out of the fingerprint:
+	 * no page contains them.
 	 *
 	 * The plugin version is deliberately not part of it. An update that leaves
 	 * the markup and CSS as they were has nothing to show visitors, and on a
 	 * shop with NitroPack a whole-site refresh is not free.
 	 *
-	 * @return string
+	 * @param int[]    $menus Menu ids.
+	 * @param string[] $notes Filled with what happened to panel files.
+	 * @return array<string,string>
 	 */
-	public static function fingerprint() {
-		$parts = array(
-			'locations' => get_option( SEOMAUME_Locations::OPTION, array() ),
+	public static function fingerprints( $menus, &$notes = array() ) {
+		$out = array(
+			'locations' => md5( (string) wp_json_encode( get_option( SEOMAUME_Locations::OPTION, array() ) ) ),
 		);
 
-		foreach ( array_keys( SEOMAUME_Post_Type::all() ) as $menu_id ) {
-			$data = SEOMAUME_Data::get( $menu_id );
+		$in_file = false;
+		SEOMAUME_Thumbs::start( self::THUMB_SECONDS );
 
-			$parts[ 'menu_' . $menu_id ] = array(
-				'html' => self::stable( SEOMAUME_Renderer::render( $data ) ),
-				'css'  => self::stable( SEOMAUME_Css::build( $data ) ),
-			);
+		foreach ( $menus as $menu_id ) {
+			$data = SEOMAUME_Data::get( $menu_id );
+			$html = '';
+
+			if ( SEOMAUME_Panels::enabled( $data['settings'], $menu_id ) ) {
+				$split  = SEOMAUME_Renderer::split( $data );
+				$result = $split['panels'] ? SEOMAUME_Panels::store( $menu_id, $split['panels'] ) : 'failed';
+
+				if ( 'failed' !== $result ) {
+					$in_file = true;
+					$html    = SEOMAUME_Panels::without_plain( $split['frame'] );
+
+					// Only this language's file was written. Where there are
+					// others, their pages are the ones that bring them up to
+					// date, so a change inside a panel has to count.
+					if ( SEOMAUME_Panels::has_variants( $menu_id ) ) {
+						$html .= self::without_images( implode( '', $split['panels'] ) );
+					}
+
+					if ( 'written' === $result ) {
+						$notes[] = 'Panel file updated for menu ' . (int) $menu_id;
+					}
+				} elseif ( $split['panels'] ) {
+					$notes[] = 'Panel file for menu ' . (int) $menu_id . ' could not be written, so its panels stay in the pages';
+				}
+			}
+
+			if ( '' === $html ) {
+				$html = SEOMAUME_Renderer::render( $data );
+			}
+
+			$out[ 'menu_' . (int) $menu_id ] = md5( self::stable( $html ) . "\n" . self::stable( SEOMAUME_Css::build( $data ) ) );
 		}
 
-		return md5( (string) wp_json_encode( $parts ) );
+		if ( SEOMAUME_Thumbs::stop() > 0 ) {
+			self::request( 'more thumbnails to make', self::KIND_UPDATE, MINUTE_IN_SECONDS );
+		} elseif ( $in_file ) {
+			SEOMAUME_Thumbs::prune();
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Markup without its pictures, whose addresses change as thumbnails are
+	 * made.
+	 *
+	 * @param string $html Markup.
+	 * @return string
+	 */
+	private static function without_images( $html ) {
+		return (string) preg_replace( '~<img\b[^>]*>~i', '', $html );
 	}
 
 	/**

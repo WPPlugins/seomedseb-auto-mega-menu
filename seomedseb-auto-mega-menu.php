@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       SEOmedSEB Auto Mega Menu
  * Description:       A mega menu that builds itself from WooCommerce. Categories, images and icons are pulled in automatically and stay up to date, with full styling and breakpoint control.
- * Version:           1.1.0
+ * Version:           1.2.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            SEOmedSEB
@@ -14,14 +14,14 @@
  *
  * @package MegaMenuForge
  *
- * Changes in 1.1.0
- * - A menu change no longer purges the NitroPack cache. Changes are collected
- *   for 10 minutes and sent as one refresh, only if the menu visitors see
- *   actually changed, and NitroPack is invalidated, so shoppers keep getting
- *   the fast, optimised pages while the new ones are built.
- * - A plugin update no longer refreshes the page caches unless it changes
- *   the menu's markup or CSS.
- * - New: page cache log on the plugin's admin page.
+ * Changes in 1.2.0
+ * - Optional: a menu's panels are kept in one static file (SEOMAUME_Panels).
+ *   The page carries the bar and a plain list of links.
+ * - Optional with it: small WebP thumbnails (SEOMAUME_Thumbs).
+ * - Minified frontend files; the readable sources are beside them.
+ * - A menu no page shows no longer costs CSS or page cache refreshes.
+ * - Fixed: Escape reopened the panel it closed. Fixed: a page view during a
+ *   save could keep the old menu.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -77,7 +77,7 @@ if ( class_exists( 'SEOMAUME_Plugin' ) ) {
 	return;
 }
 
-define( 'SEOMAUME_VERSION', '1.1.0' );
+define( 'SEOMAUME_VERSION', '1.2.0' );
 define( 'SEOMAUME_FILE', __FILE__ );
 define( 'SEOMAUME_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SEOMAUME_URL', plugin_dir_url( __FILE__ ) );

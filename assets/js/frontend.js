@@ -117,7 +117,190 @@
 		// are on screen from the start. In the builder's preview the panels
 		// are shown without being opened, so there every image is wanted.
 		this.loadImages( root, ! root.closest( '#amm-preview-stage' ) );
+
+		this.bindPanels();
 	}
+
+	/* ---------------------------------------------- panels in their own file */
+
+	/**
+	 * Decide when to fetch the panels, if they are kept in a file.
+	 *
+	 * The page has the bar, and a plain list of links in each closed panel.
+	 * The panels as they should look come from one static file. It is fetched
+	 * when the page is done and the browser has nothing better to do, so it
+	 * competes with nothing — and at once when a pointer, a finger or the
+	 * keyboard reaches the menu before that.
+	 */
+	Menu.prototype.bindPanels = function () {
+		if ( ! this.root.getAttribute( 'data-mmf-src' ) || ! this.viewport || ! window.fetch || ! window.DOMParser ) {
+			return;
+		}
+
+		var self = this;
+		var go = function () {
+			self.loadPanels();
+		};
+
+		[ 'pointerenter', 'pointerdown', 'touchstart', 'focusin' ].forEach( function ( type ) {
+			self.root.addEventListener( type, go, { passive: true } );
+		} );
+
+		// Someone saving data gets the file when they ask for the menu, not
+		// before.
+		var link = window.navigator.connection;
+
+		if ( link && link.saveData ) {
+			return;
+		}
+
+		var whenIdle = function () {
+			if ( window.requestIdleCallback ) {
+				window.requestIdleCallback( go, { timeout: 3000 } );
+			} else {
+				setTimeout( go, 800 );
+			}
+		};
+
+		if ( 'complete' === document.readyState ) {
+			whenIdle();
+		} else {
+			window.addEventListener( 'load', whenIdle, { once: true } );
+		}
+	};
+
+	/**
+	 * Fetch the panels and put them in place. Safe to call at any time.
+	 *
+	 * Anything that goes wrong leaves the plain links standing, and the next
+	 * time someone reaches for the menu it is tried again.
+	 */
+	Menu.prototype.loadPanels = function () {
+		if ( this.panelsBusy || this.panelsDone ) {
+			return;
+		}
+
+		// A server that is down is not asked again at every movement.
+		if ( this.panelsFailedAt && Date.now() - this.panelsFailedAt < 5000 ) {
+			return;
+		}
+
+		this.panelsBusy = true;
+
+		var self = this;
+
+		// "no-cache" does not mean "do not cache": the browser keeps its copy
+		// and asks whether it is still current, which is one short answer. The
+		// address never changes, so without this a server that lets browsers
+		// keep HTML for a week would show last week's categories.
+		window.fetch( this.root.getAttribute( 'data-mmf-src' ), { cache: 'no-cache', credentials: 'same-origin' } )
+			.then( function ( response ) {
+				if ( ! response.ok ) {
+					throw new Error( String( response.status ) );
+				}
+
+				return response.text();
+			} )
+			.then( function ( text ) {
+				var body = new window.DOMParser().parseFromString( text, 'text/html' ).body;
+
+				// A login page, an error page, or a file of another shape.
+				if ( ! body || body.getAttribute( 'data-mmf-format' ) !== self.root.getAttribute( 'data-mmf-format' ) ) {
+					throw new Error( 'format' );
+				}
+
+				self.panelsDone = true;
+				self.fillPanels( body );
+			} )
+			.catch( function () {
+				self.panelsFailedAt = Date.now();
+			} )
+			.then( function () {
+				self.panelsBusy = false;
+			} );
+	};
+
+	/**
+	 * Swap the plain links for the real panels.
+	 *
+	 * @param {Element} body Parsed file.
+	 */
+	Menu.prototype.fillPanels = function ( body ) {
+		var self = this;
+		var ready = {};
+
+		Array.prototype.forEach.call( body.children, function ( part ) {
+			ready[ part.getAttribute( 'data-mmf-panel' ) ] = part;
+		} );
+
+		// Asked of the drawer, not of the root: it may be standing in <body>.
+		Array.prototype.forEach.call( this.viewport.querySelectorAll( '.mmf__panel[data-mmf-panel]' ), function ( panel ) {
+			var part = ready[ panel.getAttribute( 'data-mmf-panel' ) ];
+			var inner = panel.querySelector( ':scope > .mmf__panel-inner' );
+
+			if ( ! part || ! inner ) {
+				return;
+			}
+
+			// A keyboard user may already be standing on one of the plain links.
+			var held = inner.contains( document.activeElement ) ? document.activeElement : null;
+			var href = held ? held.getAttribute( 'href' ) : '';
+			var fresh = document.createDocumentFragment();
+
+			while ( part.firstChild ) {
+				fresh.appendChild( document.importNode( part.firstChild, true ) );
+				part.removeChild( part.firstChild );
+			}
+
+			// Added before the old goes, so focus has somewhere to move to: let
+			// it fall to <body> and the panel closes under the reader's hands.
+			var old = Array.prototype.slice.call( inner.childNodes );
+			inner.insertBefore( fresh, inner.firstChild );
+
+			if ( held ) {
+				var same = Array.prototype.filter.call( inner.querySelectorAll( 'a[href]' ), function ( a ) {
+					return -1 === old.indexOf( a ) && ! a.closest( '.mmf__plain' ) && a.getAttribute( 'href' ) === href;
+				} )[ 0 ] || inner.querySelector( 'a[href]' );
+
+				if ( same ) {
+					same.focus( { preventScroll: true } );
+				}
+			}
+
+			old.forEach( function ( node ) {
+				inner.removeChild( node );
+			} );
+
+			panel.removeAttribute( 'data-mmf-panel' );
+
+			Array.prototype.forEach.call( inner.querySelectorAll( '.mmf__item--panel, .mmf__item--sub' ), function ( item ) {
+				self.bindItem( item );
+			} );
+
+			if ( panel.classList.contains( 'mmf__panel--layout-flyout' ) ) {
+				Array.prototype.forEach.call( panel.querySelectorAll( '.mmf__col' ), function ( col ) {
+					self.bindFlyout( col );
+				} );
+			}
+
+			self.watchColumns( panel );
+
+			// Already open: finish what open() would have done.
+			if ( ! panel.hidden ) {
+				self.loadImages( panel, false );
+
+				if ( ! self.isMobile ) {
+					self.reposition( panel.parentElement, panel );
+				}
+
+				self.updateScrollHint( panel );
+			}
+		} );
+
+		this.bindDrill();
+		this.applyMobileOrder();
+		this.markCurrent();
+	};
 
 	/* ---------------------------------------------------------- pointer type */
 
@@ -419,6 +602,13 @@
 		}
 
 		item.addEventListener( 'focusin', function () {
+			// Escape puts focus back on the item it just closed. That is not
+			// someone arriving at it, and opening it again is why Escape used
+			// to look as if it did nothing.
+			if ( self.returningTo === item ) {
+				return;
+			}
+
 			if ( ! self.isMobile && ! self.touchMode ) {
 				clearTimeout( self.closeTimer );
 				self.open( item );
@@ -573,12 +763,14 @@
 			if ( 'ArrowLeft' === e.key || 'Escape' === e.key ) {
 				e.preventDefault();
 				close();
+				self.returningTo = col;
 				heading.focus();
+				self.returningTo = null;
 			}
 		} );
 
 		col.addEventListener( 'focusin', function () {
-			if ( ! self.isMobile ) {
+			if ( ! self.isMobile && self.returningTo !== col ) {
 				open();
 			}
 		} );
@@ -620,7 +812,9 @@
 				var owner = openItem.querySelector( ':scope > .mmf__link' );
 				this.close( openItem );
 				if ( owner ) {
+					this.returningTo = openItem;
 					owner.focus();
+					this.returningTo = null;
 				}
 				return;
 			}
@@ -1058,8 +1252,10 @@
 		row.__mmfFitWidth = width;
 	}
 
-	Menu.prototype.watchColumns = function () {
-		var rows = this.root.querySelectorAll( '.mmf__panel .mmf__row' );
+	Menu.prototype.watchColumns = function ( panel ) {
+		var rows = panel
+			? panel.querySelectorAll( '.mmf__row' )
+			: this.root.querySelectorAll( '.mmf__panel .mmf__row' );
 
 		if ( ! rows.length || ! ( 'ResizeObserver' in window ) ) {
 			return;
@@ -1133,7 +1329,9 @@
 			here = '/';
 		}
 
-		var links = this.root.querySelectorAll( '.mmf__link[href], .mmf__list-link[href]' );
+		// The drawer may be standing in <body>, so it is asked, not the root.
+		var scope = this.viewport || this.root;
+		var links = scope.querySelectorAll( '.mmf__link[href], .mmf__list-link[href]' );
 		var best = null;
 		var bestLength = -1;
 
@@ -1174,6 +1372,14 @@
 			}
 		} );
 
+		// This runs again when panels arrive, and the answer may be a closer one.
+		Array.prototype.forEach.call( scope.querySelectorAll( '[aria-current]' ), function ( link ) {
+			link.removeAttribute( 'aria-current' );
+		} );
+		Array.prototype.forEach.call( scope.querySelectorAll( '.mmf__item--current' ), function ( old ) {
+			old.classList.remove( 'mmf__item--current' );
+		} );
+
 		if ( ! best ) {
 			return;
 		}
@@ -1182,7 +1388,7 @@
 
 		var item = best.closest( '.mmf__item' );
 
-		while ( item && this.root.contains( item ) ) {
+		while ( item && scope.contains( item ) ) {
 			item.classList.add( 'mmf__item--current' );
 			item = item.parentElement ? item.parentElement.closest( '.mmf__item' ) : null;
 		}
@@ -1484,7 +1690,7 @@
 	Menu.prototype.applyMobileOrder = function () {
 		var self = this;
 
-		this.root.querySelectorAll( '.mmf__row[data-mobile-order]' ).forEach( function ( row ) {
+		( this.viewport || this.root ).querySelectorAll( '.mmf__row[data-mobile-order]' ).forEach( function ( row ) {
 			if ( ! row.__mmfSourceOrder ) {
 				row.__mmfSourceOrder = Array.prototype.slice.call(
 					row.querySelectorAll( ':scope > .mmf__col' ) );

@@ -34,6 +34,7 @@ class SEOMAUME_Renderer {
 		}
 
 		SEOMAUME_Assets::mark_used( $menu_id );
+		SEOMAUME_Refresh::mark_seen( $menu_id );
 
 		$start_time    = microtime( true );
 		$start_queries = get_num_queries();
@@ -61,8 +62,14 @@ class SEOMAUME_Renderer {
 		$html   = SEOMAUME_Cache::get( $menu_id );
 		$cached = false !== $html && '' !== $html;
 
+		// The page's part of a menu is no use without its file: someone may
+		// have emptied uploads, or restored a database without it.
+		if ( $cached && false !== strpos( $html, 'data-mmf-src=' ) && ! SEOMAUME_Panels::exists( $menu_id ) ) {
+			$cached = false;
+		}
+
 		if ( ! $cached ) {
-			$html = self::render( SEOMAUME_Data::get( $menu_id ) );
+			$html = self::build( SEOMAUME_Data::get( $menu_id ) );
 			SEOMAUME_Cache::set( $menu_id, $html );
 		}
 
@@ -86,6 +93,68 @@ class SEOMAUME_Renderer {
 	 * @var array
 	 */
 	private static $printed = array();
+
+	/**
+	 * A menu the way a page should carry it: whole, or the bar alone with its
+	 * panels written to their file.
+	 *
+	 * @param array $data Menu data.
+	 * @return string
+	 */
+	public static function build( $data ) {
+		if ( SEOMAUME_Panels::enabled( $data['settings'], $data['id'] ) ) {
+			$split = self::split( $data );
+
+			// Nothing to fetch, or nowhere to put it: the menu goes in the
+			// page as it always has.
+			if ( $split['panels'] && 'failed' !== SEOMAUME_Panels::store( $data['id'], $split['panels'] ) ) {
+				return $split['frame'];
+			}
+		}
+
+		return self::render( $data );
+	}
+
+	/**
+	 * A menu in two parts.
+	 *
+	 * @param array $data Menu data.
+	 * @return array{frame:string,panels:array<string,string>}
+	 */
+	public static function split( $data ) {
+		self::$split            = true;
+		self::$panels           = array();
+		SEOMAUME_Thumbs::$active = true;
+
+		try {
+			$frame = self::render( $data );
+		} finally {
+			self::$split             = false;
+			SEOMAUME_Thumbs::$active = false;
+		}
+
+		$panels       = self::$panels;
+		self::$panels = array();
+
+		return array(
+			'frame'  => $frame,
+			'panels' => $panels,
+		);
+	}
+
+	/**
+	 * Are the panels being kept apart?
+	 *
+	 * @var bool
+	 */
+	private static $split = false;
+
+	/**
+	 * The panels kept apart so far, by item id.
+	 *
+	 * @var array<string,string>
+	 */
+	private static $panels = array();
 
 	public static function render( $data ) {
 		$settings       = $data['settings'];
@@ -158,6 +227,10 @@ class SEOMAUME_Renderer {
 			data-trigger="<?php echo esc_attr( $settings['trigger'] ); ?>"
 			data-hover-delay="<?php echo esc_attr( $settings['hoverDelay'] ); ?>"
 			data-close-delay="<?php echo esc_attr( $settings['closeDelay'] ); ?>"
+			<?php if ( self::$split ) : ?>
+				data-mmf-src="<?php echo esc_attr( SEOMAUME_Panels::url( $id ) ); ?>"
+				data-mmf-format="<?php echo esc_attr( SEOMAUME_Panels::FORMAT ); ?>"
+			<?php endif; ?>
 			aria-label="<?php echo esc_attr( isset( $data['title'] ) ? $data['title'] : __( 'Main menu', 'seomedseb-auto-mega-menu' ) ); ?>">
 
 			<?php
@@ -455,17 +528,27 @@ class SEOMAUME_Renderer {
 			<?php endif; ?>
 
 			<?php if ( $has_panel ) : ?>
-				<div class="<?php echo esc_attr( self::panel_classes( $item ) ); ?>" hidden>
+				<?php
+				$inner = '';
+
+				if ( 'manual' === $item['megamenu']['mode'] ) {
+					foreach ( $item['megamenu']['rows'] as $row ) {
+						$inner .= self::row( $row );
+					}
+				} else {
+					$inner = self::auto_panel( $item );
+				}
+
+				$apart = self::$split && '' !== trim( $inner );
+
+				if ( $apart ) {
+					self::$panels[ $item['id'] ] = $inner;
+					$inner                       = SEOMAUME_Panels::plain( $inner );
+				}
+				?>
+				<div class="<?php echo esc_attr( self::panel_classes( $item ) ); ?>"<?php echo $apart ? ' data-mmf-panel="' . esc_attr( $item['id'] ) . '"' : ''; ?> hidden>
 					<div class="mmf__panel-inner">
-						<?php
-						if ( 'manual' === $item['megamenu']['mode'] ) {
-							foreach ( $item['megamenu']['rows'] as $row ) {
-								echo wp_kses( self::row( $row ), SEOMAUME_Kses::allowed() );
-							}
-						} else {
-							echo wp_kses( self::auto_panel( $item ), SEOMAUME_Kses::allowed() );
-						}
-						?>
+						<?php echo wp_kses( $inner, SEOMAUME_Kses::allowed() ); ?>
 					</div>
 				</div>
 			<?php elseif ( $has_children ) : ?>

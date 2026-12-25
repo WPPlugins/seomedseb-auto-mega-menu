@@ -85,12 +85,14 @@ class SEOMAUME_Assets {
 		// A page cannot know which menus it will render before it renders
 		// them, so the ones a site has are attached up front. That is only
 		// reasonable while there are a few: beyond this, the rest arrive with
-		// the menu itself rather than weighing down every page.
+		// the menu itself rather than weighing down every page. And only the
+		// ones pages really show: a backup's CSS has no business in a shop.
 		$menus = get_posts(
 			array(
 				'post_type'              => 'seomaume_menu',
 				'post_status'            => 'publish',
 				'numberposts'            => 4,
+				'post__in'               => SEOMAUME_Refresh::menus_in_use(),
 				'fields'                 => 'ids',
 				'no_found_rows'          => true,
 				'update_post_meta_cache' => false,
@@ -117,8 +119,11 @@ class SEOMAUME_Assets {
 
 	public static function enqueue() {
 		if ( ! wp_style_is( 'seomaume', 'registered' ) ) {
-			wp_register_style( 'seomaume', SEOMAUME_URL . 'assets/css/frontend.css', array(), SEOMAUME_VERSION );
-			wp_register_script( 'seomaume', SEOMAUME_URL . 'assets/js/frontend.js', array(), SEOMAUME_VERSION, true );
+			// The minified files are built from the readable ones beside them.
+			$min = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
+
+			wp_register_style( 'seomaume', SEOMAUME_URL . 'assets/css/frontend' . $min . '.css', array(), SEOMAUME_VERSION );
+			wp_register_script( 'seomaume', SEOMAUME_URL . 'assets/js/frontend' . $min . '.js', array(), SEOMAUME_VERSION, true );
 
 			// The back label is written by the script, so it needs translating
 			// the same way every other visitor-facing string does.

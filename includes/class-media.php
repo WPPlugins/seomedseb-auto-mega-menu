@@ -136,7 +136,12 @@ class SEOMAUME_Media {
 		// images (see defer()) and opens them with the panel.
 		$attrs['loading'] = false;
 
-		$html = wp_get_attachment_image( $id, $args['size'], false, $attrs );
+		// In a panel file, a thumbnail cut to the size it is shown.
+		$html = SEOMAUME_Thumbs::image( $id, $args, $attrs );
+
+		if ( '' === $html ) {
+			$html = wp_get_attachment_image( $id, $args['size'], false, $attrs );
+		}
 
 		return $args['lazy'] ? self::defer( $html ) : $html;
 	}

@@ -44,6 +44,7 @@ delete_option( 'seomaume_menus_moved' );
 delete_option( 'seomaume_refresh_pending' );
 delete_option( 'seomaume_page_fingerprint' );
 delete_option( 'seomaume_log' );
+delete_option( 'seomaume_menus_in_use' );
 wp_clear_scheduled_hook( 'seomaume_refresh_pages' );
 
 // Transients: the CSS cache and any inlined SVG. There is no core API for
@@ -62,5 +63,26 @@ $wpdb->query(
 	)
 );
 // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+// The panel files and thumbnails the plugin made, and nothing else: only its
+// own folder, and only the kinds of file it writes there.
+$seomaume_uploads = wp_upload_dir( null, false );
+
+if ( ! empty( $seomaume_uploads['basedir'] ) ) {
+	$seomaume_dir = trailingslashit( $seomaume_uploads['basedir'] ) . 'seomaume';
+
+	foreach ( array( '/thumbs/*.webp', '/thumbs/index.html', '/menu-*.html', '/index.html' ) as $seomaume_pattern ) {
+		foreach ( (array) glob( $seomaume_dir . $seomaume_pattern ) as $seomaume_file ) {
+			wp_delete_file( $seomaume_file );
+		}
+	}
+
+	foreach ( array( '/thumbs', '' ) as $seomaume_folder ) {
+		if ( is_dir( $seomaume_dir . $seomaume_folder ) ) {
+			// Fails, and should, when something else has been put in there.
+			@rmdir( $seomaume_dir . $seomaume_folder ); // phpcs:ignore WordPress.WP.AlternativeFunctions, WordPress.PHP.NoSilencedErrors.Discouraged
+		}
+	}
+}
 
 wp_cache_flush();

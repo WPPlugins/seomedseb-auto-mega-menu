@@ -4,7 +4,7 @@ Tags: mega menu, woocommerce, navigation, menu, megamenu
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,16 @@ Menus are rendered server side and cached per menu and language. The cache clear
 
 == Changelog ==
 
+= 1.2.0 =
+* New: "Load panels: from a separate file" in the menu's settings. The page then carries the bar and a plain list of links, and the finished panels are fetched from one static file once the page is done, or the moment someone reaches for the menu. Off by default; nothing changes until you choose it.
+* New: with that setting on, a category added, moved or renamed inside a panel updates the file and nothing else. The page cache is left alone, because no cached page has changed.
+* New: with that setting on, thumbnails are cut to the size they are shown and saved as WebP, in the background.
+* Without JavaScript, or when the file cannot be fetched, the plain links are there: the menu still leads everywhere, and crawlers read the same links.
+* Changed: the stylesheet and script are minified, less than half the size to download. The readable sources are included and are used when SCRIPT_DEBUG is on.
+* Changed: a menu no page shows, such as a backup, no longer adds its CSS to every page or causes a page cache refresh when it is edited.
+* Fixed: Escape closed an open panel and it opened again at once.
+* Fixed: a page view landing in the middle of a save could keep the old menu for up to a day.
+
 = 1.1.0 =
 * Changed: a menu change no longer purges the NitroPack cache. NitroPack is now invalidated instead, so visitors keep getting the optimised pages while the new ones are built in the background, and no rebuild of the whole site starts at once.
 * Changed: changes are collected for 10 minutes and sent to the page caches as one refresh. Creating twenty categories in a row is one refresh, not twenty.
@@ -102,11 +112,5 @@ Menus are rendered server side and cached per menu and language. The cache clear
 
 == Upgrade Notice ==
 
-= 1.1.0 =
-Menu changes no longer purge the NitroPack cache: they are collected, checked and sent as one invalidation, so the shop stays fast and no NitroPack quota is spent on unchanged menus.
-
-= 1.0.10 =
-Items styled with their own colours keep them on their own page, and the current-page colours can now be set per item.
-
-= 1.0.9 =
-First public release.
+= 1.2.0 =
+Smaller files, a fix for Escape, and an optional setting that keeps the panels out of every page. Nothing looks different until you turn it on.
