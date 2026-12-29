@@ -12,8 +12,8 @@
 
 	/* Full-bleed background without breaking the container: the bleed token is
 	   0 or 1, so the calc collapses to "no change" or "stretch to the viewport". */
-	width: calc(100% + var(--mmf-bar-bleed, 0) * (100vw - 100%));
-	margin-left: calc(var(--mmf-bar-bleed, 0) * (50% - 50vw));
+	width: calc(100% + var(--mmf-bar-bleed, 0) * (var(--mmf-vw, 100vw) - 100%));
+	margin-left: calc(var(--mmf-bar-bleed, 0) * (50% - var(--mmf-vw, 100vw) / 2));
 
 	background: var(--mmf-bar-bg, transparent);
 	color: var(--mmf-bar-c, var(--mmf-color, inherit));
@@ -274,8 +274,8 @@
    The item is made static (see .mmf__item--fullpanel) so the containing block
    becomes .mmf itself; JS then corrects the last pixel or two. */
 .mmf__panel--full {
-	left: calc(50% - 50vw);
-	width: 100vw;
+	left: calc(50% - var(--mmf-vw, 100vw) / 2);
+	width: var(--mmf-vw, 100vw);
 	margin-left: 0;
 	border-radius: 0;
 	border-left: 0;
@@ -611,6 +611,16 @@
 	visibility: hidden;
 	opacity: 0;
 	pointer-events: none;
+}
+
+/* Invisible is not gone: a panel that is laid out still counts towards the
+   width of the page, and one that reached past the edge gave the whole shop a
+   sideways scrollbar while the menu was closed. So it is only laid out while
+   it is open or on its way out. The phone's drawer is a box of its own that
+   clips what is in it, and slides its levels. */
+.mmf:not(.is-mobile) .mmf__panel[hidden]:not(.is-closing),
+.mmf:not(.is-mobile) .mmf__sub[hidden]:not(.is-closing) {
+	display: none;
 }
 
 .mmf__panel,
@@ -1780,8 +1790,8 @@ body.admin-bar .mmf.is-mobile .mmf__viewport {
 /* Bar background spans the window while the items stay in the container */
 
 .mmf--bleed {
-	width: 100vw;
-	margin-left: calc(50% - 50vw);
+	width: var(--mmf-vw, 100vw);
+	margin-left: calc(50% - var(--mmf-vw, 100vw) / 2);
 }
 
 /* ==========================================================================

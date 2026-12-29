@@ -4,7 +4,7 @@ Tags: mega menu, woocommerce, navigation, menu, megamenu
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,10 @@ Menus are rendered server side and cached per menu and language. The cache clear
 
 == Changelog ==
 
+= 1.2.1 =
+* Fixed: the page could be scrolled sideways while the menu was closed. A closed panel was invisible but still took up room, so a full-width one reached past the edge by half a scrollbar, and a fixed-width one near the right side by much more. Closed panels are no longer laid out at all.
+* Fixed: a bar set to full screen width was wider than the page by the width of the scrollbar.
+
 = 1.2.0 =
 * New: "Load panels: from a separate file" in the menu's settings. The page then carries the bar and a plain list of links, and the finished panels are fetched from one static file once the page is done, or the moment someone reaches for the menu. Off by default; nothing changes until you choose it.
 * New: with that setting on, a category added, moved or renamed inside a panel updates the file and nothing else. The page cache is left alone, because no cached page has changed.
@@ -112,5 +116,5 @@ Menus are rendered server side and cached per menu and language. The cache clear
 
 == Upgrade Notice ==
 
-= 1.2.0 =
-Smaller files, a fix for Escape, and an optional setting that keeps the panels out of every page. Nothing looks different until you turn it on.
+= 1.2.1 =
+Fixes a sideways scrollbar on pages with the menu, most visible on Windows.

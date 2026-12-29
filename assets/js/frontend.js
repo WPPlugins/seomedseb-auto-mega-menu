@@ -79,6 +79,40 @@
 		window.scrollTo( 0, lockedAt );
 	}
 
+	/**
+	 * Forget where a panel stood, which also takes a hidden one off the page.
+	 *
+	 * @param {Element} panel Panel.
+	 */
+	function clearAway( panel ) {
+		panel.classList.remove( 'is-closing' );
+		panel.style.removeProperty( 'left' );
+		panel.style.removeProperty( 'right' );
+		panel.style.removeProperty( 'width' );
+	}
+
+	/**
+	 * How long an element's slowest transition takes, in milliseconds.
+	 *
+	 * @param {Element} el Element.
+	 * @return {number}
+	 */
+	function slowest( el ) {
+		var style = window.getComputedStyle( el );
+		var ms = function ( value ) {
+			return String( value || '' ).split( ',' ).map( function ( part ) {
+				var n = parseFloat( part ) || 0;
+				return /ms\s*$/.test( part ) ? n : n * 1000;
+			} );
+		};
+		var lasts = ms( style.transitionDuration );
+		var waits = ms( style.transitionDelay );
+
+		return Math.max.apply( null, lasts.map( function ( n, i ) {
+			return n + ( waits[ i % waits.length ] || 0 );
+		} ) );
+	}
+
 	function Menu( root ) {
 		this.root = root;
 		this.trigger = root.dataset.trigger || 'hover';
@@ -304,6 +338,20 @@
 
 	/* ---------------------------------------------------------- pointer type */
 
+	/**
+	 * Tell the stylesheet how wide the page is, without the scrollbar.
+	 *
+	 * 100vw includes it. Only a menu whose bar runs edge to edge needs this.
+	 */
+	Menu.prototype.syncPageWidth = function () {
+		var width = document.documentElement.clientWidth;
+
+		if ( width && width !== this.pageWidth ) {
+			this.pageWidth = width;
+			this.root.style.setProperty( '--mmf-vw', width + 'px' );
+		}
+	};
+
 	Menu.prototype.bindPointerType = function () {
 		var self = this;
 
@@ -367,6 +415,14 @@
 		}
 
 		window.addEventListener( 'resize', onChange );
+
+		// A page that grows long enough to need a scrollbar gets narrower
+		// without any resize event.
+		if ( 'ResizeObserver' in window ) {
+			new ResizeObserver( function () {
+				self.syncPageWidth();
+			} ).observe( document.documentElement );
+		}
 
 		// And on scroll, because that is when a sticky header earns its
 		// transform.
@@ -478,22 +534,35 @@
 
 		// Closing on scroll stops a panel hanging over unrelated content.
 		var resizeTimer = null;
+		var refit = function () {
+			// A drawer's levels are placed by the stylesheet alone.
+			if ( self.isMobile ) {
+				return;
+			}
+
+			Array.prototype.forEach.call(
+				self.root.querySelectorAll( '.mmf__item.is-open' ),
+				function ( item ) {
+					var panel = self.panelOf( item );
+					if ( panel ) {
+						self.reposition( item, panel );
+					}
+				}
+			);
+		};
+
 		window.addEventListener( 'resize', function () {
+			// At once, so that nothing hangs over the edge while the window is
+			// dragged, and again when it has settled.
+			self.dropFading();
+			refit();
 			clearTimeout( resizeTimer );
 			resizeTimer = setTimeout( function () {
 				if ( self.root.classList.contains( 'is-drawer-open' ) ) {
 					self.placeCloseAtBurger();
 				}
 
-				Array.prototype.forEach.call(
-					self.root.querySelectorAll( '.mmf__item.is-open' ),
-					function ( item ) {
-						var panel = self.panelOf( item );
-						if ( panel ) {
-							self.reposition( item, panel );
-						}
-					}
-				);
+				refit();
 			}, 120 );
 		} );
 
@@ -948,7 +1017,19 @@
 		this.syncPanelRoom();
 
 		item.classList.add( 'is-open' );
+
+		// At rest a closed panel is not laid out at all, and something that
+		// is not laid out has nothing to animate from. So it is put in place
+		// first, still invisible, and shown after that.
+		clearTimeout( panel.__mmfAway );
+
+		if ( ! this.isMobile && ! panel.classList.contains( 'is-closing' ) ) {
+			panel.classList.add( 'is-closing' );
+			void panel.offsetWidth;
+		}
+
 		panel.hidden = false;
+		panel.classList.remove( 'is-closing' );
 
 		var link = item.querySelector( ':scope > .mmf__link' );
 		var toggle = item.querySelector( ':scope > .mmf__toggle' );
@@ -1120,6 +1201,48 @@
 		void self;
 	};
 
+	/**
+	 * Take panels that are still fading off the page at once.
+	 *
+	 * For when the window changes under them: where they stood no longer fits.
+	 */
+	Menu.prototype.dropFading = function () {
+		Array.prototype.forEach.call( ( this.viewport || this.root ).querySelectorAll( '.is-closing' ), function ( panel ) {
+			clearTimeout( panel.__mmfAway );
+			clearAway( panel );
+		} );
+	};
+
+	/**
+	 * Hide a panel, and take it off the page once it has faded.
+	 *
+	 * A panel that is merely invisible still counts towards the width of the
+	 * page. Closed panels hung over the right edge and gave shops a sideways
+	 * scrollbar: a few pixels for a full-width one, because 100vw includes the
+	 * scrollbar, and hundreds for a fixed-width one under the last item.
+	 *
+	 * Where it stood is kept until then, so that it fades where it was.
+	 *
+	 * @param {Element} panel Panel.
+	 */
+	Menu.prototype.putAway = function ( panel ) {
+		var wait = this.isMobile ? 0 : slowest( panel );
+
+		clearTimeout( panel.__mmfAway );
+
+		if ( ! wait ) {
+			panel.hidden = true;
+			clearAway( panel );
+			return;
+		}
+
+		panel.classList.add( 'is-closing' );
+		panel.hidden = true;
+		panel.__mmfAway = setTimeout( function () {
+			clearAway( panel );
+		}, wait + 40 );
+	};
+
 	Menu.prototype.close = function ( item ) {
 		var panel = this.panelOf( item );
 
@@ -1128,10 +1251,10 @@
 		}
 
 		item.classList.remove( 'is-open', 'mmf__item--flip' );
-		panel.hidden = true;
-		panel.style.removeProperty( 'left' );
-		panel.style.removeProperty( 'right' );
-		panel.style.removeProperty( 'width' );
+
+		if ( ! panel.hidden ) {
+			this.putAway( panel );
+		}
 
 		var link = item.querySelector( ':scope > .mmf__link' );
 		var toggle = item.querySelector( ':scope > .mmf__toggle' );
@@ -1297,7 +1420,8 @@
 			// space and added a horizontal scrollbar of its own.
 			var vw = document.documentElement.clientWidth;
 
-			panel.style.left = Math.round( -hostLeft ) + 'px';
+			// Not rounded: half a pixel the wrong way is a scrollbar.
+			panel.style.left = -hostLeft + 'px';
 			panel.style.width = vw + 'px';
 			return;
 		}
@@ -1746,6 +1870,7 @@
 	};
 
 	Menu.prototype.syncViewport = function () {
+		this.syncPageWidth();
 		this.syncPanelRoom();
 
 		// The room the menu has. The root keeps its full width in both modes —
@@ -1791,6 +1916,8 @@
 		}
 
 		this.isMobile = next;
+
+		this.dropFading();
 		this.root.classList.toggle( 'is-mobile', this.isMobile );
 
 		this.closeAll();
